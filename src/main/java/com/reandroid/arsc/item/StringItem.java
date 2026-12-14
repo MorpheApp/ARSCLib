@@ -283,9 +283,9 @@ public class StringItem extends StringBlock implements
         }
         CharsetDecoder charsetDecoder;
         if (isUtf8) {
-            charsetDecoder = UTF8_DECODER;
+            charsetDecoder = UTF8_DECODER.get();
         } else {
-            charsetDecoder = UTF16LE_DECODER;
+            charsetDecoder = UTF16LE_DECODER.get();
         }
         try {
             ByteBuffer buffer = ByteBuffer.wrap(encodedBytes, offLen[0], offLen[1]);
@@ -300,7 +300,7 @@ public class StringItem extends StringBlock implements
     private String tryThreeByteDecoder(byte[] bytes, int offset, int length) {
         try {
             ByteBuffer byteBuffer = ByteBuffer.wrap(bytes, offset, length);
-            CharBuffer charBuffer = DECODER_3B.decode(byteBuffer);
+            CharBuffer charBuffer = DECODER_3B.get().decode(byteBuffer);
             return charBuffer.toString();
         } catch (CharacterCodingException e) {
             return new String(bytes, offset, length, StandardCharsets.UTF_8);
@@ -622,8 +622,14 @@ public class StringItem extends StringBlock implements
         return result;
     }
 
-    private static final CharsetDecoder UTF16LE_DECODER = StandardCharsets.UTF_16LE.newDecoder();
-    private static final CharsetDecoder DECODER_3B = ThreeByteCharsetDecoder.INSTANCE;
+    // A decoder keeps state while it runs, so files read in parallel cannot share one.
+    // One per thread, as creating it for every string slows down large string pools
+    private static final ThreadLocal<CharsetDecoder> UTF8_DECODER =
+            ThreadLocal.withInitial(StandardCharsets.UTF_8::newDecoder);
+    private static final ThreadLocal<CharsetDecoder> UTF16LE_DECODER =
+            ThreadLocal.withInitial(StandardCharsets.UTF_16LE::newDecoder);
+    private static final ThreadLocal<CharsetDecoder> DECODER_3B =
+            ThreadLocal.withInitial(ThreeByteCharsetDecoder::new);
 
     public static final String NAME_string = ObjectsUtil.of("string");
     public static final String NAME_spans = ObjectsUtil.of("spans");
