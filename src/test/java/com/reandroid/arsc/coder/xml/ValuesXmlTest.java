@@ -280,6 +280,41 @@ public class ValuesXmlTest {
         Assert.assertEquals("a <b>b</b> &amp; c", item.getDataAsPoolString().getStyleDocument().getXml(true));
     }
 
+    @Test
+    public void testAttributesForTools() throws Exception {
+        String tools = " xmlns:tools=\"http://schemas.android.com/tools\" tools:ignore=\"x\"";
+        Assert.assertEquals("b", encode("string", "<string name=\"a\"" + tools + ">b</string>").getDataAsString());
+
+        Entry style = encodeEntry("style", "<style name=\"a\"" + tools + ">"
+                + "<item name=\"android:textSize\" tools:targetApi=\"30\">1sp</item></style>");
+        Assert.assertEquals(1, style.getResValueMapArray().size());
+        Assert.assertEquals("1.0sp", item(style, 0).decodeValue());
+
+        Entry array = encodeEntry("array", "<string-array name=\"a\"" + tools + ">"
+                + "<item tools:ignore=\"x\">b</item></string-array>");
+        Assert.assertTrue(array.getResTableMapEntry().isArray());
+        Assert.assertEquals("b", item(array, 0).getDataAsString());
+
+        Entry plurals = encodeEntry("plurals", "<plurals name=\"a\"" + tools + ">"
+                + "<item quantity=\"other\" tools:ignore=\"x\">b</item></plurals>");
+        Assert.assertTrue(plurals.getResTableMapEntry().isPlural());
+        Assert.assertEquals("b", item(plurals, 0).getDataAsString());
+    }
+
+    @Test
+    public void testUnknownAttributes() {
+        for (String xml : new String[]{
+                "<style name=\"a\" xmlns:app=\"http://schemas.android.com/apk/res-auto\" app:parent=\"b\"/>",
+                "<style name=\"a\"><item nme=\"android:textSize\">1sp</item></style>"}) {
+            try {
+                encodeEntry("style", xml);
+            } catch (IOException | XmlPullParserException expected) {
+                continue;
+            }
+            Assert.fail("Mistakes are not ignored: " + xml);
+        }
+    }
+
     private void assertEmptyBag(String type, String tag, String content) throws IOException, XmlPullParserException {
         String xml = "<" + tag + " name=\"empty\"" + content.replace("TAG", tag);
         Entry entry = encodeEntry(type, xml);

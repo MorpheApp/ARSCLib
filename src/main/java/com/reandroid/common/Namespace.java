@@ -144,6 +144,10 @@ public interface Namespace {
         }
         public static final String URI_ANDROID = ObjectsUtil.of("http://schemas.android.com/apk/res/android");
         public static final String URI_RES_AUTO = ObjectsUtil.of("http://schemas.android.com/apk/res-auto");
+        /**
+         * The attributes of this namespace are for editors, and are not part of the compiled resource.
+         * */
+        public static final String URI_TOOLS = ObjectsUtil.of("http://schemas.android.com/tools");
         public static final String PREFIX_ANDROID = ObjectsUtil.of("android");
         public static final String PREFIX_APP = ObjectsUtil.of("app");
     }

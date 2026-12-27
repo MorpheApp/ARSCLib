@@ -318,6 +318,9 @@ public class ResXmlAttributeArray extends CountedBlockList<ResXmlAttribute>
             } else {
                 uri = null;
             }
+            if (Namespace.Util.URI_TOOLS.equals(uri)) {
+                continue;
+            }
             try {
                 createNext().encode(false, uri, prefix, name, value);
             } catch (IOException e) {

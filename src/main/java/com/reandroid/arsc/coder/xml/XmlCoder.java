@@ -36,6 +36,7 @@ import com.reandroid.arsc.value.ResValue;
 import com.reandroid.arsc.value.ResValueMap;
 import com.reandroid.arsc.value.ValueHeader;
 import com.reandroid.arsc.value.DataType;
+import com.reandroid.common.Namespace;
 import com.reandroid.utils.StringsUtil;
 import com.reandroid.utils.io.IOUtil;
 import com.reandroid.xml.StyleDocument;
@@ -729,7 +730,9 @@ public class XmlCoder {
             Iterator<? extends XMLAttribute> attributes = element.getAttributes();
             while (attributes.hasNext()) {
                 XMLAttribute xmlAttribute = attributes.next();
-                encode(xmlAttribute, entry);
+                if (!isToolsAttribute(xmlAttribute)) {
+                    encode(xmlAttribute, entry);
+                }
             }
             encodeImpliedParent(element, entry);
             if (TypeString.isTypeAttr(element.getName()) && !element.hasChildElements() && !hasFormats(element)) {
@@ -863,7 +866,13 @@ public class XmlCoder {
             if (child.getAttribute(ATTR_name) != null) {
                 return STYLE;
             }
-            int count = child.getAttributeCount();
+            int count = 0;
+            Iterator<? extends XMLAttribute> attributes = child.getAttributes();
+            while (attributes.hasNext()) {
+                if (!isToolsAttribute(attributes.next())) {
+                    count ++;
+                }
+            }
             if (count == 0 || (count == 1 && child.getAttribute(ATTR_type) != null)) {
                 return ARRAY;
             }
@@ -890,6 +899,10 @@ public class XmlCoder {
         }
     }
 
+    private static boolean isToolsAttribute(XMLAttribute attribute) {
+        Namespace namespace = attribute.getNamespace();
+        return namespace != null && Namespace.Util.URI_TOOLS.equals(namespace.getUri());
+    }
     private static boolean hasFormats(XMLElement element) {
         return element.hasAttribute(ATTR_formats) || element.hasAttribute(ATTR_format);
     }

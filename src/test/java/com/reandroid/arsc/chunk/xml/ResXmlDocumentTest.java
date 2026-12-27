@@ -173,6 +173,18 @@ public class ResXmlDocumentTest {
         ResXmlAttribute attribute = parseAttribute(createEmptyTable(), "android:text=\"10\"");
         Assert.assertTrue("Only escaped if needed", attribute.getParentChunk().toXmlString().contains("text=\"10\""));
     }
+    @Test
+    public void testAttributesForTools() throws IOException, XmlPullParserException {
+        ResXmlDocument document = new ResXmlDocument();
+        document.setPackageBlock(createEmptyTable().getOrCreatePackage(0x7f, "com.example"));
+        document.parse(XMLFactory.newPullParser("<View xmlns:android=\"" + Namespace.Util.URI_ANDROID + "\""
+                + " xmlns:tools=\"http://schemas.android.com/tools\""
+                + " tools:ignore=\"x\" android:text=\"a\" tools:text=\"b\"/>"));
+        ResXmlElement element = document.getDocumentElement();
+        Assert.assertEquals(1, element.getAttributeCount());
+        Assert.assertEquals("a", element.getAttributes().next().getDataAsString());
+        Assert.assertFalse("Namespace is unused", document.toXmlString().contains("tools"));
+    }
     private static void assertStaysString(String name, String value) throws IOException, XmlPullParserException {
         ResXmlAttribute attribute = parseAttribute(createEmptyTable(), name + "=\"text\"");
         attribute.setDataAsString(value);
