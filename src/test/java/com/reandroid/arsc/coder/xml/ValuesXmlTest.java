@@ -176,6 +176,32 @@ public class ValuesXmlTest {
         Assert.assertEquals("", encode("string", "<string name=\"d\"/>").getDataAsString());
     }
 
+    @Test
+    public void testAttributeFormat() throws Exception {
+        define("id", "one");
+        define("id", "two");
+        int color = AttributeDataFormat.COLOR.getMask();
+        int bool = AttributeDataFormat.BOOL.getMask();
+
+        Assert.assertEquals(color, formatsOf(encodeEntry("attr", "<attr name=\"a\" format=\"color\"/>")));
+        Assert.assertEquals(color, formatsOf(encodeEntry("attr", "<attr name=\"a\" formats=\"color\"/>")));
+        Assert.assertEquals(color | bool,
+                formatsOf(encodeEntry("attr", "<attr name=\"b\" format=\"color|boolean\"></attr>")));
+        Assert.assertEquals(bool, formatsOf(encodeEntry("attr", "<attr name=\"c\" format=\"bool\"/>")));
+
+        Entry flags = encodeEntry("attr", "<attr name=\"d\" format=\"color|flags\">"
+                + "<flag name=\"one\" value=\"0x1\"/><flag name=\"two\" value=\"0x2\"/></attr>");
+        Assert.assertEquals(color | AttributeDataFormat.FLAG.getMask(), formatsOf(flags));
+        Assert.assertEquals(3, flags.getResValueMapArray().size());
+        Assert.assertEquals(AttributeDataFormat.ENUM.getMask(), formatsOf(encodeEntry("attr",
+                "<attr name=\"e\" format=\"enum\"><enum name=\"one\" value=\"1\"/></attr>")));
+
+        Entry range = encodeEntry("attr", "<attr name=\"f\" format=\"integer\" min=\"1\" max=\"5\"/>");
+        Assert.assertEquals(AttributeDataFormat.INTEGER.getMask(), formatsOf(range));
+        Assert.assertEquals(1, range.getResTableMapEntry().getByType(AttributeType.MIN).getData());
+        Assert.assertEquals(5, range.getResTableMapEntry().getByType(AttributeType.MAX).getData());
+    }
+
     private void assertEmptyBag(String type, String tag, String content) throws IOException, XmlPullParserException {
         String xml = "<" + tag + " name=\"empty\"" + content.replace("TAG", tag);
         Entry entry = encodeEntry(type, xml);

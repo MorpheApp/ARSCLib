@@ -185,10 +185,13 @@ public enum AttributeDataFormat {
         }
         valuesTypes = valuesTypes.trim();
         String[] valueNames = valuesTypes.split("\\s*\\|\\s*");
-        AttributeDataFormat[] tmp = new AttributeDataFormat[DATA_TYPES.length];
+        AttributeDataFormat[] tmp = new AttributeDataFormat[valueNames.length];
         int length = 0;
         for (String name:valueNames) {
             AttributeDataFormat typeValue = fromDataTypeName(name);
+            if (typeValue == null) {
+                typeValue = "flags".equals(name) ? FLAG : fromBagTypeName(name);
+            }
             if (typeValue!=null) {
                 tmp[length] = typeValue;
                 length++;
@@ -222,6 +225,9 @@ public enum AttributeDataFormat {
             return null;
         }
         name = StringsUtil.toUpperCase(name.trim());
+        if ("BOOLEAN".equals(name)) {
+            return BOOL;
+        }
         for (AttributeDataFormat typeValue : DATA_TYPES) {
             if (name.equals(typeValue.name())) {
                 return typeValue;

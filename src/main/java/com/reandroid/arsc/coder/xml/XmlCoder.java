@@ -341,7 +341,7 @@ public class XmlCoder {
                     || TypeString.isTypePlurals(tag)
                     || TypeString.isTypeAttr(tag)
                     || element.hasAttribute(ATTR_parent)
-                    || element.hasAttribute(ATTR_formats);
+                    || hasFormats(element);
             // White space between the tags is no value
             return isBagTag && StringsUtil.isBlank(element.getTextContent());
         }
@@ -726,8 +726,7 @@ public class XmlCoder {
                 encode(xmlAttribute, entry);
             }
             encodeImpliedParent(element, entry);
-            if (TypeString.isTypeAttr(element.getName()) && !element.hasChildElements()
-                    && !element.hasAttribute(ATTR_formats)) {
+            if (TypeString.isTypeAttr(element.getName()) && !element.hasChildElements() && !hasFormats(element)) {
                 encodeFormats(AttributeDataFormat.ANY.getName(), entry);
             }
         }
@@ -743,7 +742,7 @@ public class XmlCoder {
                 encodeName(value, entry);
             } else if (name.equals(ATTR_parent)) {
                 encodeParent(value, entry);
-            } else if (name.equals(ATTR_formats)) {
+            } else if (name.equals(ATTR_formats) || name.equals(ATTR_format)) {
                 encodeFormats(value, entry);
             } else {
                 AttributeType attributeType = AttributeType.fromName(name);
@@ -885,6 +884,9 @@ public class XmlCoder {
         }
     }
 
+    private static boolean hasFormats(XMLElement element) {
+        return element.hasAttribute(ATTR_formats) || element.hasAttribute(ATTR_format);
+    }
     private static EncodeResult encodeReference(PackageBlock packageBlock, String text,
                                                 AttributeDataFormat dataFormat) {
         if (dataFormat == AttributeDataFormat.STRING) {
@@ -907,6 +909,8 @@ public class XmlCoder {
 
     static final String ATTR_name = "name";
     static final String ATTR_formats = "formats";
+    // The name aapt uses
+    static final String ATTR_format = "format";
     static final String ATTR_parent = "parent";
     static final String ATTR_quantity = "quantity";
     static final String ATTR_type = "type";
