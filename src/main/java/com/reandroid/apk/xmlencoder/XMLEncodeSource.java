@@ -6,7 +6,9 @@ import com.reandroid.archive.ByteInputSource;
 import com.reandroid.arsc.chunk.PackageBlock;
 import com.reandroid.arsc.chunk.xml.AndroidManifestBlock;
 import com.reandroid.arsc.chunk.xml.ResXmlDocument;
+import com.reandroid.arsc.chunk.xml.ResXmlTextNode;
 import com.reandroid.utils.Crc32;
+import com.reandroid.utils.collection.CollectionUtil;
 import com.reandroid.utils.io.IOUtil;
 import com.reandroid.xml.source.XMLParserSource;
 import org.xmlpull.v1.XmlPullParser;
@@ -14,6 +16,7 @@ import org.xmlpull.v1.XmlPullParserException;
 
 import java.io.IOException;
 import java.io.OutputStream;
+import java.util.List;
 
 public class XMLEncodeSource extends ByteInputSource {
     private final PackageBlock packageBlock;
@@ -82,7 +85,23 @@ public class XMLEncodeSource extends ByteInputSource {
         resXmlDocument.setPackageBlock(this.packageBlock);
         resXmlDocument.parse(parser);
         IOUtil.close(parser);
+        removeComments(resXmlDocument);
         return resXmlDocument;
+    }
+    /**
+     * A comment is stored as text without any characters. The app would get it as
+     * a text event, where most code that reads xml expects a tag.
+     * */
+    private static void removeComments(ResXmlDocument document) {
+        List<ResXmlTextNode> commentList = CollectionUtil.toList(
+                document.recursive(ResXmlTextNode.class, ResXmlTextNode::isEmpty));
+        if (commentList.isEmpty()) {
+            return;
+        }
+        for (ResXmlTextNode comment : commentList) {
+            comment.removeSelf();
+        }
+        document.refreshFull();
     }
     public void setApkLogger(APKLogger logger) {
         this.mLogger = logger;
