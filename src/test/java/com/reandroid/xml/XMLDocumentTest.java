@@ -117,4 +117,30 @@ public class XMLDocumentTest {
         String htmlString2 = document.toXmlString(false);
         Assert.assertEquals(htmlString1, htmlString2);
     }
+
+    @Test
+    public void testEntitiesOfTheDocumentAreResolved() throws Exception {
+        XMLElement element = XMLDocument.load("<!DOCTYPE app [<!ENTITY name \"Morphe\">]>"
+                + "<app title=\"&name; app\">About &name; &amp; more</app>").getDocumentElement();
+        Assert.assertEquals("Morphe app", element.getAttributeValue("title"));
+        Assert.assertEquals("About Morphe & more", element.getTextContent());
+    }
+
+    @Test
+    public void testUnknownEntityIsReported() {
+        assertFails("<app>a&nbsp;b</app>", "&nbsp;");
+        assertFails("<app title=\"a&nbsp;b\"/>", "&nbsp;");
+    }
+
+    private static void assertFails(String xml, String expectedMessage) {
+        try {
+            XMLDocument.load(xml);
+        } catch (XmlPullParserException exception) {
+            Assert.assertTrue(exception.getMessage(), exception.getMessage().contains(expectedMessage));
+            return;
+        } catch (IOException exception) {
+            throw new AssertionError(exception);
+        }
+        Assert.fail("No error for: " + xml);
+    }
 }

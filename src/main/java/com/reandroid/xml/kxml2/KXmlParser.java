@@ -100,7 +100,7 @@ public class KXmlParser implements XmlPullParser, Closeable {
      * and will not be parsed. There is no API to define default attributes
      * manually.
      */
-    private boolean processDocDecl;
+    private boolean processDocDecl = true;
     private boolean processNsp;
     private boolean relaxed;
     private boolean keepNamespaceAttributes;
@@ -370,7 +370,8 @@ public class KXmlParser implements XmlPullParser, Closeable {
         name = null;
         namespace = null;
         attributeCount = -1;
-        boolean throwOnResolveFailure = !justOneToken;
+        // The text of an unknown entity is null, which would leave it out without notice
+        boolean throwOnResolveFailure = !justOneToken || !relaxed;
 
         while (true) {
             switch (type) {
