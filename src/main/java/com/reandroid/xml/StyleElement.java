@@ -105,13 +105,12 @@ public class StyleElement extends XMLElement implements Span {
         return StyleDocument.countTextLength(this);
     }
 
+    /**
+     * The last character of this element, or the one before the first character if it is empty.
+     * */
     @Override
     public int getLastChar() {
-        int result = getFirstChar() + getLength();
-        if (result != 0) {
-            result = result -1;
-        }
-        return result;
+        return getFirstChar() + getLength() - 1;
     }
 
     @Override

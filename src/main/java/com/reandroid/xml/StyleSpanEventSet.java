@@ -15,100 +15,77 @@
  */
 package com.reandroid.xml;
 
-import com.reandroid.utils.CompareUtil;
-import com.reandroid.utils.collection.ArrayCollection;
-import org.xmlpull.v1.XmlSerializer;
-
-import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Iterator;
 import java.util.List;
 
+/**
+ * Builds the document of a text and its spans, with the tag of a span around its characters.
+ * */
 public class StyleSpanEventSet {
 
-    private final List<StyleSpanEvent> eventList;
+    private final String text;
+    private final List<Span> spanList;
+    private int spanIndex;
 
-    public StyleSpanEventSet(){
-        this.eventList = new ArrayCollection<>();
-    }
-
-    public void addChar(char ch){
-        add(new StyleSpanEvent(ch));
-    }
-    public void addStart(Span span){
-        add(new StyleSpanEvent(StyleSpanEvent.TYPE_START_TAG, span));
-    }
-    public void addEnd(Span span){
-        add(new StyleSpanEvent(StyleSpanEvent.TYPE_END_TAG, span));
-    }
-    public void addStartEnd(Span span){
-        add(new StyleSpanEvent(StyleSpanEvent.TYPE_START_END, span));
-    }
-    public void add(StyleSpanEvent styleSpanEvent){
-        this.eventList.add(styleSpanEvent);
-    }
-    private List<StyleSpanEvent> getEventList() {
-        List<StyleSpanEvent> eventList = this.eventList;
-        eventList.sort(CompareUtil.getComparableComparator());
-        return eventList;
+    private StyleSpanEventSet(String text, List<Span> spanList) {
+        this.text = text;
+        this.spanList = spanList;
     }
 
-    public void serialize(XmlSerializer serializer) throws IOException{
-        List<StyleSpanEvent> eventList = getEventList();
-        int size = eventList.size();
-        for(int i = 0; i < size; i++){
-            StyleSpanEvent event = eventList.get(i);
-            event.serialize(serializer);
+    /**
+     * Appends the text from start to end, and the tags of the spans that start in it.
+     * */
+    private void build(XMLNodeTree parent, int start, int end) {
+        while (spanIndex < spanList.size()) {
+            Span span = spanList.get(spanIndex);
+            int first = span.getFirstChar();
+            if (first >= end) {
+                break;
+            }
+            spanIndex ++;
+            appendText(parent, start, first);
+            // An empty tag has its last character before the first one
+            int last = isEmpty(span) ? first : Math.min(span.getLastChar() + 1, end);
+            StyleElement element = span.toElement();
+            parent.add(element);
+            build(element, first, last);
+            start = last;
+        }
+        appendText(parent, start, end);
+    }
+    private void appendText(XMLNodeTree parent, int start, int end) {
+        end = Math.min(end, text.length());
+        if (start < end) {
+            parent.newText(text.substring(start, end));
         }
     }
+
     public static StyleDocument serialize(String text, SpanSet<?> spanSet) {
-        try{
-            StyleSpanEventSet[] holders = create(text, spanSet);
-            StyleDocument document = new StyleDocument();
-            DocumentSerializer serializer = new DocumentSerializer(document);
-            for(StyleSpanEventSet holder : holders){
-                holder.serialize(serializer);
-            }
-            return document;
-        }catch (IOException ignored){
-            return null;
-        }
+        StyleDocument document = new StyleDocument();
+        // The extra position is for empty tags at the end of the text
+        new StyleSpanEventSet(text, listSpans(text.length(), spanSet))
+                .build(document, 0, text.length() + 1);
+        return document;
     }
-    private static StyleSpanEventSet[] create(String text, SpanSet<?> spanSet){
-        StyleSpanEventSet[] results = create(text);
-        fill(results, spanSet);
+    private static List<Span> listSpans(int textLength, SpanSet<?> spanSet) {
+        List<Span> results = new ArrayList<>(spanSet.getSpansCount());
+        Iterator<? extends Span> iterator = spanSet.getSpans();
+        while (iterator.hasNext()) {
+            Span span = iterator.next();
+            int first = span.getFirstChar();
+            if (first >= 0 && first <= textLength && span.getLastChar() <= textLength) {
+                results.add(span);
+            }
+        }
+        // Outer tags come before the ones inside them, and the sort keeps the order of equal spans
+        results.sort(Comparator.comparingInt(Span::getFirstChar)
+                .thenComparing(span -> !isEmpty(span))
+                .thenComparing(Span::getLastChar, Comparator.reverseOrder()));
         return results;
     }
-    private static StyleSpanEventSet[] create(String text){
-        int length = text.length();
-        StyleSpanEventSet[] results = new StyleSpanEventSet[length + 1];
-        for(int i = 0; i < length; i++){
-            StyleSpanEventSet eventSet = new StyleSpanEventSet();
-            eventSet.addChar(text.charAt(i));
-            results[i] = eventSet;
-        }
-        results[length] = new StyleSpanEventSet();
-        return results;
-    }
-    private static void fill(StyleSpanEventSet[] spanEventSets, SpanSet<?> spanSet){
-        Iterator<?> iterator = spanSet.getSpans();
-        while (iterator.hasNext()){
-            Span span = (Span) iterator.next();
-            int start = span.getFirstChar();
-            if(start >= spanEventSets.length){
-                continue;
-            }
-            int end = span.getLastChar();
-            if(end >= spanEventSets.length){
-                continue;
-            }
-            StyleSpanEventSet eventSet = spanEventSets[start];
-            if(start >= end){
-                eventSet.addStartEnd(span);
-                continue;
-            }
-            eventSet.addStart(span);
-            eventSet = spanEventSets[end];
-            eventSet.addEnd(span);
-        }
+    private static boolean isEmpty(Span span) {
+        return span.getLastChar() < span.getFirstChar();
     }
 }
