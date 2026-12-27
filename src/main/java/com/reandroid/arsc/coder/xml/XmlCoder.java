@@ -646,7 +646,7 @@ public class XmlCoder {
                 String text = child.getTextContent();
                 EncodeResult encodeResult = ValueCoder.encodeStringReference(entry.getPackageBlock(), text);
                 if (encodeResult == null) {
-                    encodeResult = ValueCoder.encode(text);
+                    encodeResult = ValueCoder.encode(text, AttributeDataFormat.STRING);
                 }
                 if (encodeResult != null) {
                     if (encodeResult.isError()) {

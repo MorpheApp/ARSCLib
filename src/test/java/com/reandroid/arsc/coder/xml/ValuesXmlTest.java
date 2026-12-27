@@ -202,6 +202,20 @@ public class ValuesXmlTest {
         Assert.assertEquals(5, range.getResTableMapEntry().getByType(AttributeType.MAX).getData());
     }
 
+    @Test
+    public void testPluralItemsAreStrings() throws Exception {
+        String[] texts = new String[]{"100%", "1.50", "10dp", "007", "true", "#fff"};
+        for (int i = 0; i < texts.length; i++) {
+            Assert.assertEquals(texts[i], item(encodeEntry("plurals",
+                    "<plurals name=\"a" + i + "\"><item quantity=\"other\">" + texts[i] + "</item></plurals>"),
+                    0).getDataAsString());
+        }
+        int ok = framework("string", "ok");
+        Assert.assertEquals(ok, item(encodeEntry("plurals",
+                "<plurals name=\"b\"><item quantity=\"other\">@android:string/ok</item></plurals>"),
+                0).getData());
+    }
+
     private void assertEmptyBag(String type, String tag, String content) throws IOException, XmlPullParserException {
         String xml = "<" + tag + " name=\"empty\"" + content.replace("TAG", tag);
         Entry entry = encodeEntry(type, xml);
