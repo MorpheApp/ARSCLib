@@ -15,6 +15,7 @@
  */
 package com.reandroid.identifiers;
 
+import com.reandroid.utils.collection.CollectionUtil;
 import org.xmlpull.v1.XmlSerializer;
 
 import java.io.IOException;
@@ -22,6 +23,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 public class TypeIdentifier extends IdentifierMap<ResourceIdentifier> {
     private final Map<Object, ResourceIdentifier> tagMap;
@@ -113,6 +115,15 @@ public class TypeIdentifier extends IdentifierMap<ResourceIdentifier> {
         return result;
     }
 
+    /**
+     * The values of these types are together in one file, so names that differ only by
+     * case are no problem on a file system that is not case-sensitive.
+     * */
+    @Override
+    boolean isCaseInsensitive(){
+        return super.isCaseInsensitive() && !VALUE_TYPES.contains(getName());
+    }
+
     @Override
     public ResourceIdentifier getByTag(Object tag){
         ResourceIdentifier ri = this.tagMap.get(tag);
@@ -141,4 +152,7 @@ public class TypeIdentifier extends IdentifierMap<ResourceIdentifier> {
         tagMap.remove(tag);
     }
 
+    private static final Set<String> VALUE_TYPES = CollectionUtil.newHashSet(
+            "array", "attr", "^attr-private", "bool", "dimen", "fraction", "id",
+            "integer", "macro", "plurals", "string", "style", "styleable");
 }

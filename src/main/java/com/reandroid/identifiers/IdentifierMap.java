@@ -40,9 +40,10 @@ class IdentifierMap<CHILD extends Identifier> extends Identifier
     public List<CHILD> listDuplicates(){
         List<CHILD> results = new ArrayList<>();
         Map<String, CHILD> uniques = new HashMap<>();
+        boolean caseInsensitive = isCaseInsensitive();
         for(CHILD item : getItems()){
             String name = item.getName();
-            if(isCaseInsensitive()){
+            if(caseInsensitive){
                 name = name.toLowerCase();
             }
             if(uniques.containsKey(name)){
@@ -164,7 +165,7 @@ class IdentifierMap<CHILD extends Identifier> extends Identifier
         }
         this.nameMap.put(childName, child);
     }
-    private boolean isCaseInsensitive(){
+    boolean isCaseInsensitive(){
         return mCaseInsensitive;
     }
     void setCaseInsensitive(boolean caseInsensitive){
