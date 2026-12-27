@@ -8,6 +8,8 @@ import com.reandroid.arsc.coder.EncodeResult;
 import com.reandroid.arsc.coder.ReferenceString;
 import com.reandroid.arsc.coder.ValueCoder;
 import com.reandroid.arsc.model.FrameworkTable;
+import com.reandroid.arsc.value.AttributeDataFormat;
+import com.reandroid.arsc.value.AttributeType;
 import com.reandroid.arsc.value.DataType;
 import com.reandroid.arsc.value.Entry;
 import com.reandroid.arsc.value.ResValue;
@@ -153,6 +155,37 @@ public class ValuesXmlTest {
         Assert.assertEquals("a <x> & b> c", styled.getDataAsPoolString().getStyleDocument().getRawText());
         Assert.assertEquals("a &lt;x&gt; &amp; <b>b&gt;</b> c",
                 styled.getDataAsPoolString().getStyleDocument().getXml(true));
+    }
+
+    @Test
+    public void testEmptyBags() throws Exception {
+        for (String content : new String[]{"/>", "></TAG>", ">\n    </TAG>", "><!-- Nothing --></TAG>"}) {
+            assertEmptyBag("style", "style", content);
+            assertEmptyBag("plurals", "plurals", content);
+            assertEmptyBag("array", "array", content);
+            assertEmptyBag("array", "string-array", content);
+            assertEmptyBag("array", "integer-array", content);
+        }
+        Entry attr = encodeEntry("attr", "<attr name=\"a\"/>");
+        Assert.assertEquals("Without a format any value is accepted",
+                AttributeDataFormat.ANY.getMask(), formatsOf(attr));
+        Assert.assertEquals(0, formatsOf(encodeEntry("attr", "<attr name=\"b\" formats=\"\"/>")));
+        // An entry of another type is a value
+        Assert.assertEquals(framework("attr", "colorAccent"),
+                encode("attr", "<attr name=\"c\">?android:attr/colorAccent</attr>").getData());
+        Assert.assertEquals("", encode("string", "<string name=\"d\"/>").getDataAsString());
+    }
+
+    private void assertEmptyBag(String type, String tag, String content) throws IOException, XmlPullParserException {
+        String xml = "<" + tag + " name=\"empty\"" + content.replace("TAG", tag);
+        Entry entry = encodeEntry(type, xml);
+        Assert.assertTrue(xml, entry.isComplex());
+        Assert.assertEquals(xml, 0, entry.getResValueMapArray().size());
+        entry.setNull(true);
+    }
+
+    private static int formatsOf(Entry attr) {
+        return attr.getResTableMapEntry().getByType(AttributeType.FORMATS).getData();
     }
 
     private int parentOf(String attribute) throws IOException, XmlPullParserException {

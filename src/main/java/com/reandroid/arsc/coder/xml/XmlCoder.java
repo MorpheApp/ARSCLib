@@ -36,6 +36,7 @@ import com.reandroid.arsc.value.ResValue;
 import com.reandroid.arsc.value.ResValueMap;
 import com.reandroid.arsc.value.ValueHeader;
 import com.reandroid.arsc.value.DataType;
+import com.reandroid.utils.StringsUtil;
 import com.reandroid.utils.io.IOUtil;
 import com.reandroid.xml.StyleDocument;
 import com.reandroid.xml.XMLAttribute;
@@ -335,12 +336,14 @@ public class XmlCoder {
             if (element.hasChildElements()) {
                 return true;
             }
-            if (element.hasTextNode()) {
-                return false;
-            }
-            return element.hasAttribute(ATTR_parent)
-                    || element.hasAttribute(ATTR_formats)
-                    || TypeString.isTypeArray(tag);
+            boolean isBagTag = TypeString.isTypeArray(tag)
+                    || TypeString.isTypeStyle(tag)
+                    || TypeString.isTypePlurals(tag)
+                    || TypeString.isTypeAttr(tag)
+                    || element.hasAttribute(ATTR_parent)
+                    || element.hasAttribute(ATTR_formats);
+            // White space between the tags is no value
+            return isBagTag && StringsUtil.isBlank(element.getTextContent());
         }
         private void encodeScalarId(XMLElement element, Entry entry) throws IOException {
             if (!element.hasTextNode()) {
@@ -723,6 +726,10 @@ public class XmlCoder {
                 encode(xmlAttribute, entry);
             }
             encodeImpliedParent(element, entry);
+            if (TypeString.isTypeAttr(element.getName()) && !element.hasChildElements()
+                    && !element.hasAttribute(ATTR_formats)) {
+                encodeFormats(AttributeDataFormat.ANY.getName(), entry);
+            }
         }
         public void encode(XMLAttribute xmlAttribute, Entry entry) throws IOException {
             if (xmlAttribute.getPrefix() != null) {
