@@ -707,11 +707,7 @@ public class ResXmlAttribute extends AttributeValue implements
                 // Bad string reference, ignore
                 return;
             }
-            if (getNameId() == 0 || resolveName() == null) {
-                value = XmlSanitizer.escapeDecodedValue(value);
-            } else {
-                value = XmlSanitizer.escapeSpecialCharacter(value);
-            }
+            value = escapeString(value);
         } else {
             value = decodeValue(decode);
         }
@@ -728,6 +724,25 @@ public class ResXmlAttribute extends AttributeValue implements
             uri = getUri();
         }
         serializer.attribute(uri, name, value);
+    }
+    /**
+     * Escapes a string that would be encoded as another type of value, such as a reference or the text
+     * "10" of an attribute that also takes numbers.
+     * */
+    private String escapeString(String value) {
+        String escaped = XmlSanitizer.escapeDecodedValue(value);
+        if (escaped.equals(value) || getNameId() == 0) {
+            return escaped;
+        }
+        ResourceEntry attrResource = resolveName();
+        if (attrResource == null) {
+            return escaped;
+        }
+        AttributeBag attributeBag = AttributeBag.create(attrResource.resolveReference().get());
+        if (attributeBag == null || attributeBag.encode(value).dataType != DataType.STRING) {
+            return escaped;
+        }
+        return XmlSanitizer.escapeSpecialCharacter(value);
     }
     public ResourceEntry encodeAttributeName(String uri, String prefix, String name) throws IOException {
         setNamespace(uri, prefix);

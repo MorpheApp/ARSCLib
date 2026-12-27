@@ -163,6 +163,16 @@ public class ResXmlDocumentTest {
             assertStaysString("text", value);
         }
     }
+    @Test
+    public void testStringThatLooksLikeAnotherValue() throws IOException, XmlPullParserException {
+        for (String name : new String[]{"android:value", "android:background", "android:text"}) {
+            for (String value : new String[]{"1234567890", "-1", "1.5", "true", "0x10", "10dp", "50%", "@null"}) {
+                assertStaysString(name, value);
+            }
+        }
+        ResXmlAttribute attribute = parseAttribute(createEmptyTable(), "android:text=\"10\"");
+        Assert.assertTrue("Only escaped if needed", attribute.getParentChunk().toXmlString().contains("text=\"10\""));
+    }
     private static void assertStaysString(String name, String value) throws IOException, XmlPullParserException {
         ResXmlAttribute attribute = parseAttribute(createEmptyTable(), name + "=\"text\"");
         attribute.setDataAsString(value);
