@@ -21,6 +21,7 @@ import com.reandroid.arsc.coder.ValueCoder;
 import com.reandroid.arsc.model.ResourceEntry;
 import com.reandroid.utils.HexUtil;
 import com.reandroid.json.JSONObject;
+import com.reandroid.xml.StyleDocument;
 import com.reandroid.xml.XMLAttribute;
 import com.reandroid.xml.XMLElement;
 import com.reandroid.xml.XMLUtil;
@@ -52,6 +53,13 @@ public class ResValueMap extends AttributeValue implements Comparable<ResValueMa
         XMLAttribute xmlAttribute = xmlElement.getAttribute("name");
         if(xmlAttribute == null){
             return new EncodeResult("Missing attribute name");
+        }
+        if(xmlElement.hasChildElements()){
+            if(encodeAttrName(xmlAttribute.getPrefix(), xmlAttribute.getDataAsString()) == null){
+                return new EncodeResult("Unknown attribute name");
+            }
+            setDataAsString(StyleDocument.copyInner(xmlElement));
+            return new EncodeResult(DataType.STRING, getData());
         }
         return encodeStyle(validate, xmlAttribute.getPrefix(),
                 xmlAttribute.getDataAsString(),

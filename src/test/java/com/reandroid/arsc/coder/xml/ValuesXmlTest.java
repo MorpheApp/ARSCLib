@@ -270,6 +270,16 @@ public class ValuesXmlTest {
                 encode("string", "<string name=\"j\"> @android:string/ok </string>").getData());
     }
 
+    @Test
+    public void testStyledTextOfStyle() throws Exception {
+        ResValueMap item = item(encodeEntry("style",
+                "<style name=\"a\"><item name=\"android:text\">a <b>b</b> &amp; c</item></style>"), 0);
+        Assert.assertEquals(framework("attr", "text"), item.getNameId());
+        Assert.assertEquals(DataType.STRING, item.getDataType());
+        Assert.assertEquals("a b & c", item.getDataAsPoolString().getStyleDocument().getRawText());
+        Assert.assertEquals("a <b>b</b> &amp; c", item.getDataAsPoolString().getStyleDocument().getXml(true));
+    }
+
     private void assertEmptyBag(String type, String tag, String content) throws IOException, XmlPullParserException {
         String xml = "<" + tag + " name=\"empty\"" + content.replace("TAG", tag);
         Entry entry = encodeEntry(type, xml);
