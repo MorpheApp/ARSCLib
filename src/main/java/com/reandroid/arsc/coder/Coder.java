@@ -46,6 +46,6 @@ public abstract class Coder {
         }
     }
     static boolean isNumberStart(char ch){
-        return ch == '-' || (ch <= '9' && ch >= '0');
+        return ch == '-' || ch == '.' || (ch <= '9' && ch >= '0');
     }
 }

@@ -110,16 +110,14 @@ public class XmlSanitizer {
                 || "false".equals(text);
     }
     private static boolean looksNumber(String text, int offset){
-        char ch = text.charAt(offset);
-        if(isNumber(ch)){
-            return true;
+        int length = text.length();
+        if(offset < length && text.charAt(offset) == '-'){
+            offset ++;
         }
-        offset ++;
-        if(offset == text.length() || ch != '-'){
-            return false;
+        if(offset < length && text.charAt(offset) == '.'){
+            offset ++;
         }
-        ch = text.charAt(offset);
-        return isNumber(ch);
+        return offset < length && isNumber(text.charAt(offset));
     }
     private static boolean isNumber(char ch){
         return ch <= '9' && ch >= '0';

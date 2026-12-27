@@ -20,8 +20,7 @@ import com.reandroid.arsc.value.DataType;
 public class CoderFloat extends Coder {
     @Override
     public EncodeResult encode(String text){
-        int i = text.indexOf('.');
-        if(i <= 0){
+        if(text.indexOf('.') < 0){
             return null;
         }
         Float value = parseFloat(text);

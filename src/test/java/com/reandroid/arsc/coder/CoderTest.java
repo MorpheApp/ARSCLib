@@ -13,6 +13,30 @@ public class CoderTest {
             Assert.assertEquals(decoded, decoded2);
         }
     }
+    @Test
+    public void testLeadingDecimalPoint() {
+        assertEncodes(".5", "0.5");
+        assertEncodes("-.5", "-0.5");
+        assertEncodes(".5dp", "0.5dp");
+        assertEncodes("-.25sp", "-0.25sp");
+        assertEncodes(".5%", "0.5%");
+        for (String text : new String[]{".", "-", "-.", "..", ".a", ".MainActivity", ".dp", ".5.5"}) {
+            Assert.assertNull(text, ValueCoder.encode(text));
+        }
+    }
+    @Test
+    public void testDecodedTextStaysText() {
+        for (String text : new String[]{"1", "-1", ".5", "-.5", ".5dp", "true", "10 dp", "#fff", "@a", "\\1"}) {
+            String escaped = XmlSanitizer.escapeDecodedValue(text);
+            Assert.assertNull(escaped, ValueCoder.encode(escaped));
+            Assert.assertEquals(text, XmlSanitizer.unEscapeSpecialCharacter(escaped));
+        }
+    }
+    private static void assertEncodes(String text, String decoded) {
+        EncodeResult encodeResult = ValueCoder.encode(text);
+        Assert.assertNotNull("Fail to encode: " + text, encodeResult);
+        Assert.assertEquals(decoded, ValueCoder.decode(encodeResult.dataType, encodeResult.value));
+    }
     private static final String[] DECODED_VALUES = new String[]{
             "10.1dp",
             "-10.1dp",
