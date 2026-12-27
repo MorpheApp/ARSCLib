@@ -38,18 +38,23 @@ public class AttributeBag {
         return AttributeDataFormat.contains(getFormats(), dataType);
     }
     public EncodeResult encode(String valueString) {
+        AttributeDataFormat[] formats = getFormats();
+        boolean acceptsString = AttributeDataFormat.contains(formats, DataType.STRING);
+        if (!acceptsString && valueString != null) {
+            // Only text keeps the white space around it
+            valueString = valueString.trim();
+        }
         EncodeResult encodeResult = encodeEnumOrFlagValue(valueString);
         if (encodeResult != null) {
             return encodeResult;
         }
-        AttributeDataFormat[] formats = getFormats();
         if (formats != null) {
             encodeResult = ValueCoder.encode(valueString, formats);
             if (encodeResult != null) {
                 return encodeResult;
             }
         }
-        if (isCompatible(DataType.STRING)) {
+        if (acceptsString) {
             return new EncodeResult(DataType.STRING, -1);
         }
         if (isEnumOrFlag()) {

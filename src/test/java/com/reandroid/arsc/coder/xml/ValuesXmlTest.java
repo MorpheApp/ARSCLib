@@ -237,6 +237,39 @@ public class ValuesXmlTest {
         Assert.assertEquals("2", encode("string", "<string name=\"c\">2</string>").getDataAsString());
     }
 
+    @Test
+    public void testWhiteSpaceAroundValues() throws Exception {
+        int accent = framework("color", "white");
+        Assert.assertEquals(accent, encode("color",
+                "<color name=\"a\">\n        @android:color/white\n    </color>").getData());
+        Assert.assertEquals(DataType.COLOR_RGB8, encode("color", "<color name=\"b\"> #ff0000 </color>").getDataType());
+        Assert.assertEquals("10.0dp", encode("dimen", "<dimen name=\"c\">\n 10dp\n</dimen>").decodeValue());
+        Assert.assertEquals(DataType.BOOLEAN, encode("bool", "<bool name=\"d\"> true </bool>").getDataType());
+        Assert.assertEquals(5, encode("integer", "<integer name=\"e\"> 5 </integer>").getData());
+
+        Entry style = encodeEntry("style", "<style name=\"f\">\n"
+                + "<item name=\"android:textSize\"> 1sp </item>\n"
+                + "<item name=\"android:background\">\n  @null\n </item>\n"
+                + "<item name=\"android:text\"> 1 </item>\n"
+                + "</style>");
+        Assert.assertEquals("1.0sp", item(style, 0).decodeValue());
+        Assert.assertEquals(DataType.REFERENCE, item(style, 1).getDataType());
+        Assert.assertEquals(0, item(style, 1).getData());
+        Assert.assertEquals("Text keeps its white space", " 1 ", item(style, 2).getDataAsString());
+
+        Entry array = encodeEntry("array", "<array name=\"g\"><item>\n @android:color/white\n </item>"
+                + "<item> 1 </item><item> @user/name </item></array>");
+        Assert.assertEquals(accent, item(array, 0).getData());
+        Assert.assertEquals(" 1 ", item(array, 1).getDataAsString());
+        Assert.assertEquals(" @user/name ", item(array, 2).getDataAsString());
+        Assert.assertEquals(1, item(encodeEntry("array",
+                "<integer-array name=\"h\"><item> 1 </item></integer-array>"), 0).getData());
+
+        Assert.assertEquals(" 1 ", encode("string", "<string name=\"i\"> 1 </string>").getDataAsString());
+        Assert.assertEquals(framework("string", "ok"),
+                encode("string", "<string name=\"j\"> @android:string/ok </string>").getData());
+    }
+
     private void assertEmptyBag(String type, String tag, String content) throws IOException, XmlPullParserException {
         String xml = "<" + tag + " name=\"empty\"" + content.replace("TAG", tag);
         Entry entry = encodeEntry(type, xml);

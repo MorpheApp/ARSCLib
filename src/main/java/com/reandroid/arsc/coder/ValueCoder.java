@@ -108,6 +108,14 @@ public class ValueCoder {
             }
             return encodeResult;
         }
+        String trimmed = value.trim();
+        if (trimmed.length() != value.length()) {
+            // Text that only looks like a reference stays text
+            encodeResult = encodeReference(packageBlock, trimmed);
+            if (encodeResult != null && !encodeResult.isError()) {
+                return encodeResult;
+            }
+        }
         return null;
     }
     public static EncodeResult encodeReference(TableBlock tableBlock, String value) {

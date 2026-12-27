@@ -375,7 +375,9 @@ public class XmlCoder {
             }
             EncodeResult encodeResult = encodeReference(entry.getPackageBlock(), text, dataFormat);
             if (encodeResult == null) {
-                encodeResult = ValueCoder.encode(text, dataFormat);
+                // Only the text of a string keeps the white space around it
+                String value = dataFormat == AttributeDataFormat.STRING ? text : text.trim();
+                encodeResult = ValueCoder.encode(value, dataFormat);
                 if (encodeResult == null && dataFormat != null
                         && !dataFormat.contains(DataType.STRING)) {
                     throw new XmlEncodeException("Invalid value: " + element);
@@ -599,7 +601,8 @@ public class XmlCoder {
                 AttributeDataFormat dataFormat = getParentArrayType(child);
                 EncodeResult encodeResult = encodeReference(entry.getPackageBlock(), text, dataFormat);
                 if (encodeResult == null) {
-                    encodeResult = ValueCoder.encode(text, dataFormat);
+                    String value = dataFormat == AttributeDataFormat.INTEGER ? text.trim() : text;
+                    encodeResult = ValueCoder.encode(value, dataFormat);
                 }
                 if (encodeResult != null) {
                     if (encodeResult.isError()) {
