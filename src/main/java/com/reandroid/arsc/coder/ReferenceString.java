@@ -130,6 +130,10 @@ public class ReferenceString {
             i = 2;
         }
         prefix = ref.substring(0, i);
+        if (i < ref.length() && ref.charAt(i) == '*') {
+            // Marks a private resource, as in "@*android:dimen/name"
+            i++;
+        }
         ref = ref.substring(i);
         String packageName = null;
         i = ref.indexOf(':');

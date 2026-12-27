@@ -5,6 +5,7 @@ import com.reandroid.apk.framework.InternalFrameworks;
 import com.reandroid.arsc.chunk.PackageBlock;
 import com.reandroid.arsc.chunk.TableBlock;
 import com.reandroid.arsc.coder.EncodeResult;
+import com.reandroid.arsc.coder.ReferenceString;
 import com.reandroid.arsc.coder.ValueCoder;
 import com.reandroid.arsc.model.FrameworkTable;
 import com.reandroid.arsc.value.DataType;
@@ -65,6 +66,22 @@ public class ValuesXmlTest {
                 "<plurals name=\"c\"><item quantity=\"other\">?word</item></plurals>"), 0).getDataAsString());
         Assert.assertEquals(framework("attr", "colorAccent"),
                 encode("string", "<string name=\"d\">?android:attr/colorAccent</string>").getData());
+    }
+
+    @Test
+    public void testPrivateResource() throws Exception {
+        int height = framework("dimen", "status_bar_height");
+        Assert.assertEquals(height,
+                encode("dimen", "<dimen name=\"a\">@*android:dimen/status_bar_height</dimen>").getData());
+        Assert.assertEquals(framework("string", "ok"),
+                encode("string", "<string name=\"b\">@*android:string/ok</string>").getData());
+        Assert.assertEquals(height, item(encodeEntry("style",
+                "<style name=\"c\"><item name=\"android:layout_height\">@*android:dimen/status_bar_height</item></style>"),
+                0).getData());
+
+        ReferenceString reference = ReferenceString.parseReference("@*android:dimen/status_bar_height");
+        Assert.assertEquals("android", reference.packageName);
+        Assert.assertEquals("@android:dimen/status_bar_height", reference.toString());
     }
 
     private int framework(String type, String name) {
