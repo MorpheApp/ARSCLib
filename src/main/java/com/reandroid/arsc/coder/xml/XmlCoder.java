@@ -287,7 +287,9 @@ public class XmlCoder {
             try {
                 while (XMLUtil.ensureStartTag(parser) == XmlPullParser.START_TAG) {
                     XMLElement element = XMLElement.parseElement(parser);
-                    encodeEntry(element, typeBlock);
+                    if (!isCommentTag(element)) {
+                        encodeEntry(element, typeBlock);
+                    }
                 }
             } catch (XmlEncodeException e) {
                 throw new XmlEncodeException(parser, e.getMessage());
@@ -331,6 +333,10 @@ public class XmlCoder {
                 resTableMapEntry.sortIfStyle();
             }
             checkVisibility(entry);
+        }
+        // Tags that keep a comment apart from the next resource, and do not declare anything
+        private boolean isCommentTag(XMLElement element) {
+            return "skip".equals(element.getName()) || "eat-comment".equals(element.getName());
         }
         private boolean isBag(XMLElement element) {
             String tag = element.getName();

@@ -281,6 +281,15 @@ public class ValuesXmlTest {
     }
 
     @Test
+    public void testTagsForComments() throws Exception {
+        Entry last = define("string", "b");
+        Entry first = encodeEntry("string",
+                "<string name=\"a\">1</string>\n<!-- c -->\n<skip/>\n<eat-comment/><string name=\"b\">2</string>");
+        Assert.assertEquals("1", first.getResValue().getDataAsString());
+        Assert.assertEquals("2", last.getResValue().getDataAsString());
+    }
+
+    @Test
     public void testAttributesForTools() throws Exception {
         String tools = " xmlns:tools=\"http://schemas.android.com/tools\" tools:ignore=\"x\"";
         Assert.assertEquals("b", encode("string", "<string name=\"a\"" + tools + ">b</string>").getDataAsString());
