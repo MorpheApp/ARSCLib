@@ -35,6 +35,28 @@ public class ApkBundleMergeTest {
         Assert.assertTrue(merged.getUncompressedFiles().isUncompressed("classes2.dex"));
     }
 
+    @Test
+    public void testBaseWithoutLauncherActivity() throws IOException {
+        // The table of the split is larger than the one of the base
+        TableBlock largeTable = new TableBlock();
+        PackageBlock packageBlock = largeTable.newPackage(0x7f, PACKAGE);
+        for (int i = 0; i < 100; i++) {
+            packageBlock.getOrCreate("-de", "string", "hello" + i).setDataAsString("Hallo " + i);
+        }
+        largeTable.refreshFull();
+
+        ApkBundle bundle = new ApkBundle();
+        bundle.addModule(createModule("a", largeTable, "config.de"));
+        ApkModule base = createBase();
+        bundle.addModule(base);
+        bundle.addModule(createModule("z", largeTable, "config.at"));
+
+        Assert.assertSame(base, bundle.getBaseModule());
+
+        bundle.removeApkModule("base");
+        Assert.assertNull(bundle.getBaseModule());
+    }
+
     /** Merges, writes and reloads the result, as callers use it */
     private static ApkModule merge() throws IOException {
         ApkBundle bundle = new ApkBundle();

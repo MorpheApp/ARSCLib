@@ -129,12 +129,17 @@ public class ApkBundle implements Closeable {
         return apkModule;
     }
     public ApkModule getBaseModule() {
+        ApkModule notSplit = null;
         for (ApkModule module:getApkModuleList()) {
             if (module.isBaseModule()) {
                 return module;
             }
+            // The base of an app without a launcher activity
+            if (notSplit == null && module.hasAndroidManifest() && !module.getAndroidManifest().isSplit()) {
+                notSplit = module;
+            }
         }
-        return null;
+        return notSplit;
     }
     public List<ApkModule> getApkModuleList() {
         return new ArrayCollection<>(mModulesMap.values());
