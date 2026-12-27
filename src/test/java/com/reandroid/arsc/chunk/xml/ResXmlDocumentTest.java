@@ -156,6 +156,25 @@ public class ResXmlDocumentTest {
         attribute = parseAttribute(tableBlock, "android:text=\"?\"");
         Assert.assertEquals("?", attribute.getDataAsString());
     }
+    @Test
+    public void testStringOfAttributeWithoutId() throws IOException, XmlPullParserException {
+        for (String value : new String[]{"?word", "?android:attr/colorAccent", "@handle", "@android:string/ok",
+                "@null", "#fff", "#tag", "\\?word", "\\\\", "\\1", "1", "1.5", "true", "0x10", "10dp", "?"}) {
+            assertStaysString("text", value);
+        }
+    }
+    private static void assertStaysString(String name, String value) throws IOException, XmlPullParserException {
+        ResXmlAttribute attribute = parseAttribute(createEmptyTable(), name + "=\"text\"");
+        attribute.setDataAsString(value);
+        ResXmlDocument document = attribute.getParentChunk();
+
+        ResXmlDocument encoded = new ResXmlDocument();
+        encoded.setPackageBlock(document.getPackageBlock());
+        encoded.parse(XMLFactory.newPullParser(document.toXmlString()));
+        ResXmlAttribute result = encoded.getDocumentElement().getAttributes().next();
+        Assert.assertEquals(name + "=" + value, DataType.STRING, result.getDataType());
+        Assert.assertEquals(name, value, result.getDataAsString());
+    }
     private static ResXmlAttribute parseAttribute(TableBlock tableBlock, String attribute)
             throws IOException, XmlPullParserException {
         ResXmlDocument document = new ResXmlDocument();

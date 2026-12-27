@@ -707,9 +707,10 @@ public class ResXmlAttribute extends AttributeValue implements
                 // Bad string reference, ignore
                 return;
             }
-            value = XmlSanitizer.escapeSpecialCharacter(value);
             if (getNameId() == 0 || resolveName() == null) {
                 value = XmlSanitizer.escapeDecodedValue(value);
+            } else {
+                value = XmlSanitizer.escapeSpecialCharacter(value);
             }
         } else {
             value = decodeValue(decode);
