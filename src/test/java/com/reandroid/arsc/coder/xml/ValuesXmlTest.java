@@ -22,6 +22,8 @@ import java.io.IOException;
 
 public class ValuesXmlTest {
 
+    private static final String STYLE_ITEM = "<item name=\"android:textSize\">1sp</item>";
+
     private FrameworkTable framework;
     private PackageBlock packageBlock;
 
@@ -82,6 +84,58 @@ public class ValuesXmlTest {
         ReferenceString reference = ReferenceString.parseReference("@*android:dimen/status_bar_height");
         Assert.assertEquals("android", reference.packageName);
         Assert.assertEquals("@android:dimen/status_bar_height", reference.toString());
+    }
+
+    @Test
+    public void testStyleParent() throws Exception {
+        int base = define("style", "Base").getResourceId();
+        int theme = framework("style", "Theme");
+
+        Assert.assertEquals(base, parentOf("parent=\"@style/Base\""));
+        Assert.assertEquals(base, parentOf("parent=\"style/Base\""));
+        Assert.assertEquals(base, parentOf("parent=\"Base\""));
+        Assert.assertEquals(base, parentOf("parent=\"@Base\""));
+        Assert.assertEquals(theme, parentOf("parent=\"@android:style/Theme\""));
+        Assert.assertEquals(theme, parentOf("parent=\"@*android:style/Theme\""));
+        Assert.assertEquals(theme, parentOf("parent=\"android:style/Theme\""));
+        Assert.assertEquals(theme, parentOf("parent=\"android:Theme\""));
+        Assert.assertEquals(theme, parentOf("parent=\"@android:Theme\""));
+        Assert.assertEquals(0x7f0a0001, parentOf("parent=\"@0x7f0a0001\""));
+        Assert.assertEquals(0, parentOf("parent=\"@null\""));
+        Assert.assertEquals(0, parentOf("parent=\"\""));
+        Assert.assertEquals(0, parentOf(""));
+        for (String parent : new String[]{"Missing", "@style/Missing", "android:Missing", "Missing style"}) {
+            String error = null;
+            try {
+                parentOf("parent=\"" + parent + "\"");
+            } catch (XmlEncodeException exception) {
+                error = exception.getMessage();
+            }
+            Assert.assertNotNull(parent, error);
+            Assert.assertTrue(error, error.contains("Missing"));
+        }
+    }
+
+    @Test
+    public void testStyleParentOfDottedName() throws Exception {
+        int base = define("style", "Base").getResourceId();
+        int child = encodeEntry("style", "<style name=\"Base.Child\">" + STYLE_ITEM + "</style>").getResourceId();
+
+        Assert.assertEquals(base, parentOf(packageBlock.getEntry("", "style", "Base.Child")));
+        Assert.assertEquals(child, parentOf(encodeEntry("style",
+                "<style name=\"Base.Child.Last\">" + STYLE_ITEM + "</style>")));
+        Assert.assertEquals(0, parentOf(encodeEntry("style",
+                "<style name=\"Base.None\" parent=\"\">" + STYLE_ITEM + "</style>")));
+        Assert.assertEquals("Only an existing style is a parent", 0, parentOf(encodeEntry("style",
+                "<style name=\"Missing.Child\">" + STYLE_ITEM + "</style>")));
+    }
+
+    private int parentOf(String attribute) throws IOException, XmlPullParserException {
+        return parentOf(encodeEntry("style", "<style name=\"Test\" " + attribute + ">" + STYLE_ITEM + "</style>"));
+    }
+
+    private static int parentOf(Entry style) {
+        return style.getResTableMapEntry().getParentId();
     }
 
     private int framework(String type, String name) {

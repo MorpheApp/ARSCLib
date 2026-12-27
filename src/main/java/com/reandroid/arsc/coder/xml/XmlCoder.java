@@ -722,6 +722,7 @@ public class XmlCoder {
                 XMLAttribute xmlAttribute = attributes.next();
                 encode(xmlAttribute, entry);
             }
+            encodeImpliedParent(element, entry);
         }
         public void encode(XMLAttribute xmlAttribute, Entry entry) throws IOException {
             if (xmlAttribute.getPrefix() != null) {
@@ -779,15 +780,47 @@ public class XmlCoder {
             valueMap.setData(AttributeDataFormat.sum(dataFormats));
         }
         public void encodeParent(String value, Entry entry) throws IOException {
-            PackageBlock packageBlock = entry.getPackageBlock();
-            EncodeResult parent = ValueCoder.encodeReference(packageBlock,
-                    value);
+            if (value.length() == 0) {
+                return;
+            }
+            EncodeResult parent = ValueCoder.encodeUnknownResourceId(value);
+            if (parent == null) {
+                parent = ValueCoder.encodeReference(entry.getPackageBlock(), toStyleReference(value));
+            }
+            if (parent == null) {
+                throw new XmlEncodeException("Invalid style parent: '" + value + "'");
+            }
+            if (parent.isError()) {
+                throw new XmlEncodeException(parent.getError());
+            }
+            entry.ensureComplex(true);
+            entry.getResTableMapEntry().setParentId(parent.value);
+        }
+        // The parent can leave out the '@' and the type of a reference, as in "android:Theme"
+        private static String toStyleReference(String parent) {
+            char first = parent.charAt(0);
+            if (first != '@' && first != '?') {
+                parent = "@" + parent;
+            }
+            if (parent.indexOf('/') >= 0) {
+                return parent;
+            }
+            int i = Math.max(parent.indexOf(':'), 0) + 1;
+            return parent.substring(0, i) + "style/" + parent.substring(i);
+        }
+        /**
+         * Without the attribute "parent", the parent of a style is the one its name continues, which is
+         * "Theme" for "Theme.Dialog".
+         * */
+        private void encodeImpliedParent(XMLElement element, Entry entry) {
+            int i = entry.getName().lastIndexOf('.');
+            if (i <= 0 || !"style".equals(element.getName()) || element.hasAttribute(ATTR_parent)) {
+                return;
+            }
+            ResourceEntry parent = entry.getPackageBlock()
+                    .getResource(entry.getTypeName(), entry.getName().substring(0, i));
             if (parent != null) {
-                if (parent.isError()) {
-                    throw new XmlEncodeException(parent.getError());
-                }
-                entry.ensureComplex(true);
-                entry.getResTableMapEntry().setParentId(parent.value);
+                entry.getResTableMapEntry().setParentId(parent.getResourceId());
             }
         }
         public void encodeName(String value, Entry entry) {
