@@ -500,10 +500,7 @@ public class AndroidManifestBlock extends ResXmlDocument implements AndroidManif
             return null;
         }
         ResXmlAttribute attribute = manifest.searchAttributeByName(NAME_platformBuildVersionCode);
-        if (attribute == null || attribute.getDataType() != DataType.DEC) {
-            return null;
-        }
-        return attribute.getData();
+        return getInteger(attribute);
     }
     @Override
     public void setPlatformBuildVersionCode(int version) {
@@ -552,10 +549,7 @@ public class AndroidManifestBlock extends ResXmlDocument implements AndroidManif
             return null;
         }
         ResXmlAttribute attribute = usesSdk.searchAttributeByResourceId(ID_minSdkVersion);
-        if (attribute == null || attribute.getDataType()!= DataType.DEC) {
-            return null;
-        }
-        return attribute.getData();
+        return getInteger(attribute);
     }
     @Override
     public void setMinSdkVersion(int version) {
@@ -578,10 +572,7 @@ public class AndroidManifestBlock extends ResXmlDocument implements AndroidManif
             return null;
         }
         ResXmlAttribute attribute = usesSdk.searchAttributeByResourceId(ID_targetSdkVersion);
-        if (attribute == null || attribute.getDataType()!= DataType.DEC) {
-            return null;
-        }
-        return attribute.getData();
+        return getInteger(attribute);
     }
     @Override
     public void setTargetSdkVersion(int version) {
@@ -639,7 +630,15 @@ public class AndroidManifestBlock extends ResXmlDocument implements AndroidManif
             return null;
         }
         ResXmlAttribute attribute= manifestElement.searchAttributeByResourceId(resourceId);
-        if (attribute == null || attribute.getDataType()!= DataType.DEC) {
+        return getInteger(attribute);
+    }
+    private static Integer getInteger(ResXmlAttribute attribute) {
+        if (attribute == null) {
+            return null;
+        }
+        // Android also accepts an integer that is written as a hexadecimal number.
+        DataType dataType = attribute.getDataType();
+        if (dataType != DataType.DEC && dataType != DataType.HEX) {
             return null;
         }
         return attribute.getData();
