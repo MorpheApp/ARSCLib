@@ -40,7 +40,7 @@ public class OverlayableList extends ExtraChunkList<Overlayable> {
         int size = size();
         for (int i = 0; i < size; i++) {
             Overlayable overlayable = get(i);
-            if (ObjectsUtil.equals(name, overlayable.getName()) ||
+            if (ObjectsUtil.equals(name, overlayable.getName()) &&
                     ObjectsUtil.equals(actor, overlayable.getActor())) {
                 return overlayable;
             }
