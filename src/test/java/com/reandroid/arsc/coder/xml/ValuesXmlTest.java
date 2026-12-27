@@ -130,6 +130,31 @@ public class ValuesXmlTest {
                 "<style name=\"Missing.Child\">" + STYLE_ITEM + "</style>")));
     }
 
+    @Test
+    public void testCDataAndComments() throws Exception {
+        Assert.assertEquals("<b>a</b> & b",
+                encode("string", "<string name=\"a\"><![CDATA[<b>a</b> & b]]></string>").getDataAsString());
+        Assert.assertEquals("a <b> c",
+                encode("string", "<string name=\"b\">a <!-- Not text --><![CDATA[<b>]]> c</string>").getDataAsString());
+        Assert.assertEquals("a <x> b", item(encodeEntry("array",
+                "<string-array name=\"c\"><item>a <![CDATA[<x>]]><!-- Not text --> b</item></string-array>"),
+                0).getDataAsString());
+        Assert.assertEquals("<x>", item(encodeEntry("plurals",
+                "<plurals name=\"d\"><item quantity=\"other\"><!-- Not text --><![CDATA[<x>]]></item></plurals>"),
+                0).getDataAsString());
+        Assert.assertEquals(DataType.DIMENSION, encode("dimen",
+                "<dimen name=\"e\"><!-- Not text -->1dp</dimen>").getDataType());
+        Assert.assertEquals(DataType.DIMENSION, item(encodeEntry("style",
+                "<style name=\"f\"><item name=\"android:textSize\"><!-- Not text -->1sp</item></style>"),
+                0).getDataType());
+
+        ResValue styled = encode("string",
+                "<string name=\"g\">a <![CDATA[<x> & ]]><b>b<![CDATA[>]]></b><!-- Not text --> c</string>");
+        Assert.assertEquals("a <x> & b> c", styled.getDataAsPoolString().getStyleDocument().getRawText());
+        Assert.assertEquals("a &lt;x&gt; &amp; <b>b&gt;</b> c",
+                styled.getDataAsPoolString().getStyleDocument().getXml(true));
+    }
+
     private int parentOf(String attribute) throws IOException, XmlPullParserException {
         return parentOf(encodeEntry("style", "<style name=\"Test\" " + attribute + ">" + STYLE_ITEM + "</style>"));
     }

@@ -188,6 +188,8 @@ public class StyleDocument extends XMLDocument implements
             } else if(xmlNode instanceof XMLText) {
                 XMLText xmlText = (XMLText)xmlNode;
                 styleDocument.newText(xmlText.getText());
+            } else if (xmlNode instanceof XMLCDSect) {
+                styleDocument.newText(((XMLCDSect) xmlNode).getText());
             }
         }
         return styleDocument;

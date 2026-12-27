@@ -434,13 +434,22 @@ public class XMLElement extends XMLNodeTree implements Element<XMLNode> {
     public String getTextContent() {
         return getTextContent(false);
     }
+    /**
+     * The text of this element with the xml of its child elements. CDATA sections are part of the text,
+     * comments are not.
+     * */
     public String getTextContent(boolean escapeXmlText) {
         StringWriter writer = new StringWriter();
         try {
             Iterator<XMLNode> iterator = iterator();
             while (iterator.hasNext()) {
                 XMLNode child = iterator.next();
-                child.write(writer, true, escapeXmlText);
+                if (child instanceof XMLCDSect) {
+                    child = new XMLText(((XMLCDSect) child).getText());
+                }
+                if (!(child instanceof XMLComment)) {
+                    child.write(writer, true, escapeXmlText);
+                }
             }
             writer.flush();
             writer.close();
