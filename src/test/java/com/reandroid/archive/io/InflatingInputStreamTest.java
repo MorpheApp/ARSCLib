@@ -28,8 +28,8 @@ public class InflatingInputStreamTest {
         try {
             inputStream.inflater().getBytesRead();
             Assert.fail("Inflater still holds native memory after close");
-        } catch (NullPointerException ignored) {
-            // Thrown by an Inflater that has ended
+        } catch (NullPointerException | IllegalStateException ignored) {
+            // Thrown by an Inflater that has ended, depending on the version of Java
         }
         inputStream.close();
     }
