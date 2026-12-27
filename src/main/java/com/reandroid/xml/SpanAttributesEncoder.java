@@ -32,8 +32,8 @@ public class SpanAttributesEncoder {
         String rawTagName = Span.RAW_STYLE_TAG_ATTRIBUTE;
         for (int i = 0; i < length; i++) {
             StyleAttribute attribute = attributes[i];
+            builder.append(';');
             if (!rawTagName.equals(attribute.getName())) {
-                builder.append(';');
                 builder.append(attribute.getName());
                 builder.append('=');
             }

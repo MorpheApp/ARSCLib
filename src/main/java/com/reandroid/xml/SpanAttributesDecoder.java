@@ -46,26 +46,18 @@ public class SpanAttributesDecoder {
         if (name == null && value == null) {
             return false;
         }
-        if (name == null || value == null) {
+        if (name == null) {
             StyleAttribute last = getLastAttribute();
             if (last != null) {
-                StringBuilder builder = new StringBuilder();
-                builder.append(last.getDataAsString());
-                builder.append(';');
-                if (name == null) {
-                    builder.append(value);
-                } else {
-                    builder.append(name);
-                    builder.append('=');
-                }
-                last.setValue(builder.toString());
+                last.setValue(last.getDataAsString() + ';' + value);
             } else {
                 onError();
                 return false;
             }
         } else {
             StyleAttribute attribute = new StyleAttribute();
-            attribute.set(name, value);
+            // The last attribute has no value if it ends with "="
+            attribute.set(name, value == null ? "" : value);
             element.addAttribute(attribute);
         }
         return true;
@@ -86,7 +78,7 @@ public class SpanAttributesDecoder {
         return null;
     }
     private String pickAttributeName() {
-        int length = this.length - 1;
+        int length = this.length;
         for (int i = index; i < length; i++) {
             char c = encodedAttributes.charAt(i);
             if (c == '=') {
