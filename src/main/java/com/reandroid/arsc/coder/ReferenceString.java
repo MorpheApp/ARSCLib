@@ -111,16 +111,19 @@ public class ReferenceString {
         return encodeResult;
     }
 
+    /**
+     * Parses a reference such as "@string/name". The type of a theme attribute can be left out as in
+     * "?name" and "?android:name", the short form of "?attr/name" and "?android:attr/name".
+     * */
     public static ReferenceString parseReference(String ref) {
-        if (ref == null || ref.length() < 2 || ref.indexOf('/') < 0 || ref.indexOf(' ') > 0) {
+        if (ref == null || ref.length() < 2) {
             return null;
         }
-        int i = 0;
-        char first = ref.charAt(i);
-        if (first != '@' && first != '?') {
+        char first = ref.charAt(0);
+        if ((first != '@' && first != '?') || ref.indexOf(' ') > 0) {
             return null;
         }
-        i = 1;
+        int i = 1;
         String prefix;
         char second = ref.charAt(i);
         if (second == '+' || second == '@' || second == '?') {
@@ -137,6 +140,9 @@ public class ReferenceString {
         }
         i = ref.indexOf('/');
         if (i < 0) {
+            if ("?".equals(prefix) && isAttributeName(ref)) {
+                return new ReferenceString(prefix, packageName, "attr", ref);
+            }
             return null;
         }
         String type = ref.substring(0, i);
@@ -146,6 +152,18 @@ public class ReferenceString {
             return null;
         }
         return new ReferenceString(prefix, packageName, type, name);
+    }
+    // Stricter than isValidResourceName, because there is no type to tell the name from other text
+    private static boolean isAttributeName(String text) {
+        int length = text.length();
+        for (int i = 0; i < length; i++) {
+            char ch = text.charAt(i);
+            boolean isLetter = (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || ch == '_';
+            if (!isLetter && (i == 0 || !((ch >= '0' && ch <= '9') || ch == '.' || ch == '-'))) {
+                return false;
+            }
+        }
+        return length != 0;
     }
     private static boolean isValidResourceName(String text) {
         char[] chars = text.toCharArray();

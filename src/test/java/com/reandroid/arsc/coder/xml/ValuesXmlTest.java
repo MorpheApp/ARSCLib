@@ -1,0 +1,93 @@
+package com.reandroid.arsc.coder.xml;
+
+import com.reandroid.TestUtils;
+import com.reandroid.apk.framework.InternalFrameworks;
+import com.reandroid.arsc.chunk.PackageBlock;
+import com.reandroid.arsc.chunk.TableBlock;
+import com.reandroid.arsc.coder.EncodeResult;
+import com.reandroid.arsc.coder.ValueCoder;
+import com.reandroid.arsc.model.FrameworkTable;
+import com.reandroid.arsc.value.DataType;
+import com.reandroid.arsc.value.Entry;
+import com.reandroid.arsc.value.ResValue;
+import com.reandroid.arsc.value.ResValueMap;
+import com.reandroid.xml.XMLFactory;
+import org.junit.Assert;
+import org.junit.Before;
+import org.junit.Test;
+import org.xmlpull.v1.XmlPullParserException;
+
+import java.io.IOException;
+
+public class ValuesXmlTest {
+
+    private FrameworkTable framework;
+    private PackageBlock packageBlock;
+
+    @Before
+    public void createPackage() {
+        framework = InternalFrameworks.INSTANCE.getLatest().getTableBlock();
+        TableBlock tableBlock = new TableBlock();
+        packageBlock = tableBlock.newPackage(TestUtils.MAIN_PACKAGE_ID, TestUtils.MAIN_PACKAGE_NAME);
+        tableBlock.addFramework(framework);
+    }
+
+    @Test
+    public void testThemeAttributeWithoutType() throws Exception {
+        int own = define("attr", "ownAttr").getResourceId();
+        int accent = framework("attr", "colorAccent");
+
+        Assert.assertEquals(own, encode("color", "<color name=\"a\">?ownAttr</color>").getData());
+        ResValue value = encode("color", "<color name=\"b\">?android:colorAccent</color>");
+        Assert.assertEquals(DataType.ATTRIBUTE, value.getDataType());
+        Assert.assertEquals(accent, value.getData());
+        Assert.assertEquals(accent, encode("color", "<color name=\"c\">?android:attr/colorAccent</color>").getData());
+
+        ResValueMap item = item(encodeEntry("style",
+                "<style name=\"d\"><item name=\"android:textColor\">?android:colorAccent</item></style>"), 0);
+        Assert.assertEquals(DataType.ATTRIBUTE, item.getDataType());
+        Assert.assertEquals(accent, item.getData());
+
+        EncodeResult unknown = ValueCoder.encodeReference(packageBlock, "?missingAttr");
+        Assert.assertTrue("An attribute that does not exist is an error", unknown.isError());
+    }
+
+    @Test
+    public void testTextThatStartsWithQuestionMark() throws Exception {
+        for (String text : new String[]{"?", "??", "?!", "???", "?a b", "?-", "?1"}) {
+            Assert.assertNull(text, ValueCoder.encodeReference(packageBlock, text));
+        }
+        // A string never leaves out the type, so that a translation such as this one stays text
+        Assert.assertEquals("?word", encode("string", "<string name=\"a\">?word</string>").getDataAsString());
+        Assert.assertEquals("?word", item(encodeEntry("array",
+                "<string-array name=\"b\"><item>?word</item></string-array>"), 0).getDataAsString());
+        Assert.assertEquals("?word", item(encodeEntry("plurals",
+                "<plurals name=\"c\"><item quantity=\"other\">?word</item></plurals>"), 0).getDataAsString());
+        Assert.assertEquals(framework("attr", "colorAccent"),
+                encode("string", "<string name=\"d\">?android:attr/colorAccent</string>").getData());
+    }
+
+    private int framework(String type, String name) {
+        return framework.getResource("android", type, name).getResourceId();
+    }
+
+    private Entry define(String type, String name) {
+        return packageBlock.getOrCreate("", type, name);
+    }
+
+    private ResValue encode(String type, String xml) throws IOException, XmlPullParserException {
+        return encodeEntry(type, xml).getResValue();
+    }
+
+    private Entry encodeEntry(String type, String xml) throws IOException, XmlPullParserException {
+        String name = xml.substring(xml.indexOf("name=\"") + 6);
+        Entry entry = define(type, name.substring(0, name.indexOf('"')));
+        XmlCoder.getInstance().VALUES_XML.encode(
+                XMLFactory.newPullParser("<resources>" + xml + "</resources>"), entry.getTypeBlock());
+        return entry;
+    }
+
+    private static ResValueMap item(Entry entry, int index) {
+        return entry.getResValueMapArray().get(index);
+    }
+}

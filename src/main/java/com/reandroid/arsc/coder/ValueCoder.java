@@ -92,7 +92,7 @@ public class ValueCoder {
         return decodeUnknownResourceId(referenceType, resourceId);
     }
     public static EncodeResult encodeReference(PackageBlock packageBlock, String value) {
-        if (value == null || value.length() < 3) {
+        if (value == null || value.length() < 2) {
             return null;
         }
         EncodeResult encodeResult = encodeUnknownResourceId(value);
@@ -111,7 +111,7 @@ public class ValueCoder {
         return null;
     }
     public static EncodeResult encodeReference(TableBlock tableBlock, String value) {
-        if (value == null || value.length() < 3) {
+        if (value == null || value.length() < 2) {
             return null;
         }
         EncodeResult encodeResult = encodeUnknownResourceId(value);
@@ -128,6 +128,16 @@ public class ValueCoder {
             return encodeResult;
         }
         return null;
+    }
+    /**
+     * Encodes a reference in the text of a string. Unlike other values, a string is only taken for a theme
+     * attribute if it has the type of the reference, so that text such as "?word" stays text.
+     * */
+    public static EncodeResult encodeStringReference(PackageBlock packageBlock, String text) {
+        if (text == null || text.indexOf('/') < 0) {
+            return encodeUnknownResourceId(text);
+        }
+        return encodeReference(packageBlock, text);
     }
     private static String buildResourceNotFoundMessage(PackageBlock packageBlock, String value) {
         TableBlock tableBlock = packageBlock.getTableBlock();

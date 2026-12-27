@@ -4,6 +4,7 @@ import com.reandroid.apk.AndroidFrameworks;
 import com.reandroid.apk.ApkModule;
 import com.reandroid.arsc.chunk.TableBlock;
 import com.reandroid.arsc.model.ResourceLibrary;
+import com.reandroid.arsc.value.DataType;
 import com.reandroid.common.Namespace;
 import com.reandroid.xml.XMLFactory;
 import org.junit.Assert;
@@ -142,6 +143,26 @@ public class ResXmlDocumentTest {
         org = org.replaceAll("\\s+", "");
         decoded = decoded.replaceAll("\\s+", "");
         Assert.assertEquals(org, decoded);
+    }
+    @Test
+    public void testThemeAttributeWithoutType() throws IOException, XmlPullParserException {
+        TableBlock tableBlock = createEmptyTable();
+        int accent = tableBlock.getResource("android", "attr", "colorAccent").getResourceId();
+
+        ResXmlAttribute attribute = parseAttribute(tableBlock, "android:background=\"?android:colorAccent\"");
+        Assert.assertEquals(DataType.ATTRIBUTE, attribute.getDataType());
+        Assert.assertEquals(accent, attribute.getData());
+
+        attribute = parseAttribute(tableBlock, "android:text=\"?\"");
+        Assert.assertEquals("?", attribute.getDataAsString());
+    }
+    private static ResXmlAttribute parseAttribute(TableBlock tableBlock, String attribute)
+            throws IOException, XmlPullParserException {
+        ResXmlDocument document = new ResXmlDocument();
+        document.setPackageBlock(tableBlock.getOrCreatePackage(0x7f, "com.example"));
+        document.parse(XMLFactory.newPullParser("<View xmlns:android=\"" + Namespace.Util.URI_ANDROID + "\" "
+                + attribute + "/>"));
+        return document.getDocumentElement().getAttributes().next();
     }
     private static ApkModule createEmptyApkModule() throws IOException {
         ApkModule apkModule = new ApkModule();

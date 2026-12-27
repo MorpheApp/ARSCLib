@@ -359,16 +359,16 @@ public class XmlCoder {
                 return;
             }
             String text = element.getTextContent();
-            EncodeResult encodeResult = ValueCoder.encodeReference(entry.getPackageBlock(), text);
-            if (encodeResult == null) {
-                AttributeDataFormat dataFormat = AttributeDataFormat.fromDataTypeName(
-                        element.getAttributeValue(ATTR_type));
-                if (dataFormat == null) {
-                    dataFormat = AttributeDataFormat.fromDataTypeName(element.getName());
-                    if (dataFormat != AttributeDataFormat.STRING) {
-                        dataFormat = null;
-                    }
+            AttributeDataFormat dataFormat = AttributeDataFormat.fromDataTypeName(
+                    element.getAttributeValue(ATTR_type));
+            if (dataFormat == null) {
+                dataFormat = AttributeDataFormat.fromDataTypeName(element.getName());
+                if (dataFormat != AttributeDataFormat.STRING) {
+                    dataFormat = null;
                 }
+            }
+            EncodeResult encodeResult = encodeReference(entry.getPackageBlock(), text, dataFormat);
+            if (encodeResult == null) {
                 encodeResult = ValueCoder.encode(text, dataFormat);
                 if (encodeResult == null && dataFormat != null
                         && !dataFormat.contains(DataType.STRING)) {
@@ -590,9 +590,9 @@ public class XmlCoder {
 
             if (!child.hasChildElements()) {
                 String text = child.getTextContent();
-                EncodeResult encodeResult = ValueCoder.encodeReference(entry.getPackageBlock(), text);
+                AttributeDataFormat dataFormat = getParentArrayType(child);
+                EncodeResult encodeResult = encodeReference(entry.getPackageBlock(), text, dataFormat);
                 if (encodeResult == null) {
-                    AttributeDataFormat dataFormat = getParentArrayType(child);
                     encodeResult = ValueCoder.encode(text, dataFormat);
                 }
                 if (encodeResult != null) {
@@ -641,7 +641,7 @@ public class XmlCoder {
 
             if (!child.hasChildElements()) {
                 String text = child.getTextContent();
-                EncodeResult encodeResult = ValueCoder.encodeReference(entry.getPackageBlock(), text);
+                EncodeResult encodeResult = ValueCoder.encodeStringReference(entry.getPackageBlock(), text);
                 if (encodeResult == null) {
                     encodeResult = ValueCoder.encode(text);
                 }
@@ -843,6 +843,14 @@ public class XmlCoder {
             }
             return STYLE;
         }
+    }
+
+    private static EncodeResult encodeReference(PackageBlock packageBlock, String text,
+                                                AttributeDataFormat dataFormat) {
+        if (dataFormat == AttributeDataFormat.STRING) {
+            return ValueCoder.encodeStringReference(packageBlock, text);
+        }
+        return ValueCoder.encodeReference(packageBlock, text);
     }
 
     public static XmlCoder getInstance() {
