@@ -729,7 +729,7 @@ public class ResXmlAttribute extends AttributeValue implements
      * Escapes a string that would be encoded as another type of value, such as a reference or the text
      * "10" of an attribute that also takes numbers.
      * */
-    private String escapeString(String value) {
+    public String escapeString(String value) {
         String escaped = XmlSanitizer.escapeDecodedValue(value);
         if (escaped.equals(value) || getNameId() == 0) {
             return escaped;
