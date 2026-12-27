@@ -317,6 +317,9 @@ public class XmlCoder {
 
         public void encodeBag(XMLElement element, Entry entry) throws IOException {
             entry.ensureComplex(true);
+            // A later definition replaces an earlier one instead of adding to it
+            entry.getResTableMapEntry().setParentId(0);
+            entry.getResValueMapArray().clear();
             BAG_ROOT_ATTRIBUTE.encode(element, entry);
             Iterator<? extends XMLElement> childes = element.getElements();
             while (childes.hasNext()) {

@@ -216,6 +216,27 @@ public class ValuesXmlTest {
                 0).getData());
     }
 
+    @Test
+    public void testLastDefinitionReplacesBag() throws Exception {
+        int base = define("style", "Base").getResourceId();
+        encodeEntry("style", "<style name=\"a\" parent=\"@style/Base\">" + STYLE_ITEM + "</style>");
+        Entry style = packageBlock.getEntry("", "style", "a");
+        Assert.assertEquals(base, parentOf(style));
+
+        encodeEntry("style", "<style name=\"a\"><item name=\"android:textSize\">2sp</item></style>");
+        Assert.assertEquals(1, style.getResValueMapArray().size());
+        Assert.assertEquals("2.0sp", item(style, 0).decodeValue());
+        Assert.assertEquals(0, parentOf(style));
+
+        encodeEntry("array", "<string-array name=\"b\"><item>1</item><item>2</item></string-array>");
+        Entry array = encodeEntry("array", "<string-array name=\"b\"><item>3</item></string-array>");
+        Assert.assertEquals(1, array.getResValueMapArray().size());
+        Assert.assertEquals("3", item(array, 0).getDataAsString());
+
+        encodeEntry("string", "<string name=\"c\">1</string>");
+        Assert.assertEquals("2", encode("string", "<string name=\"c\">2</string>").getDataAsString());
+    }
+
     private void assertEmptyBag(String type, String tag, String content) throws IOException, XmlPullParserException {
         String xml = "<" + tag + " name=\"empty\"" + content.replace("TAG", tag);
         Entry entry = encodeEntry(type, xml);
