@@ -25,6 +25,14 @@ public class CoderTest {
         }
     }
     @Test
+    public void testLargeDimension() {
+        assertEncodes("65535.5px", "65535.5px");
+        // There are no bits left for the fraction
+        assertEncodes("100000.5px", "100000.0px");
+        assertEncodes("-100000.5px", "-100000.0px");
+        assertEncodes("7000000.5%", "7000000.0%");
+    }
+    @Test
     public void testDecodedTextStaysText() {
         for (String text : new String[]{"1", "-1", ".5", "-.5", ".5dp", "true", "10 dp", "#fff", "@a", "\\1"}) {
             String escaped = XmlSanitizer.escapeDecodedValue(text);

@@ -122,7 +122,8 @@ public class ComplexUtil {
             if ((bits&0xffffff8000000000L) == 0) {
                 return RADIX_16p7;
             }
-            throw new NumberFormatException("Radix bits out of range bits = "+bits);
+            // The integer part needs every bit, so the fraction is dropped
+            return RADIX_23p0;
         }
         public int getFlag() {
             return flag;
