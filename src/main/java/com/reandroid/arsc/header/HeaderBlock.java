@@ -15,6 +15,7 @@
  */
 package com.reandroid.arsc.header;
 
+import com.reandroid.arsc.base.Block;
 import com.reandroid.arsc.base.DirectStreamReader;
 import com.reandroid.arsc.chunk.Chunk;
 import com.reandroid.arsc.chunk.ChunkType;
@@ -107,7 +108,12 @@ public class HeaderBlock extends ExpandableBlockContainer implements DirectStrea
 
     @Override
     public int readBytes(InputStream inputStream) throws IOException {
-        return DirectStreamReader.Util.readBlock(this, inputStream);
+        // Reading this block as a whole would only call this method again
+        int result = 0;
+        for (Object block : blocks()) {
+            result += DirectStreamReader.Util.readBlock((Block) block, inputStream);
+        }
+        return result;
     }
 
     @Override
