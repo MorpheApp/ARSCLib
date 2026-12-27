@@ -173,7 +173,10 @@ public class Overlayable extends Chunk<OverlayableHeader> implements
             return;
         }
         setName(overlayable.getName());
-        setActor(overlayable.getActor());
+        String actor = overlayable.getActor();
+        if (!StringsUtil.isEmpty(actor)) {
+            setActor(actor);
+        }
         BlockList<OverlayablePolicy> policyList = overlayable.getPolicyList();
         int size =  policyList.size();
         for (int i = 0; i < size; i++) {

@@ -54,4 +54,23 @@ public class OverlayableListTest {
         Assert.assertEquals(1, list.get("First").getPolicyList().size());
         Assert.assertEquals(2, list.get("Second").getPolicyList().size());
     }
+
+    @Test
+    public void testMergeKeepsTheActorIfTheOtherHasNone() {
+        OverlayableList list = newList();
+        add(list, "First", "overlay://theme", PUBLIC);
+        OverlayableList other = newList();
+        add(other, "First", null, SYSTEM);
+
+        list.merge(other);
+
+        Assert.assertEquals(1, list.size());
+        Assert.assertEquals("overlay://theme", list.get("First").getActor());
+        Assert.assertEquals(2, list.get("First").getPolicyList().size());
+
+        add(other, "Second", "overlay://other", PUBLIC);
+        list.merge(other);
+
+        Assert.assertEquals("overlay://other", list.get("Second").getActor());
+    }
 }
