@@ -132,6 +132,17 @@ public class XMLDocumentTest {
         assertFails("<app title=\"a&nbsp;b\"/>", "&nbsp;");
     }
 
+    @Test
+    public void testElementWithoutEndIsReported() {
+        assertFails("<resources><string name=\"a\">text</string>", "<resources>");
+        assertFails("<resources><string name=\"a\">text", "<string>");
+    }
+
+    @Test
+    public void testStyledTextMayLackEndTags() throws Exception {
+        Assert.assertEquals("one <b>two</b>", StyleDocument.parseStyledString("one <b>two").getXml());
+    }
+
     private static void assertFails(String xml, String expectedMessage) {
         try {
             XMLDocument.load(xml);

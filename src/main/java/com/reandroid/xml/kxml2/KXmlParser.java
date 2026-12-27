@@ -387,6 +387,10 @@ public class KXmlParser implements XmlPullParser, Closeable {
                     readEndTag();
                     return type;
                 case END_DOCUMENT:
+                    if (depth > 0 && !relaxed) {
+                        throw new XmlPullParserException("No end tag for <"
+                                + elementStack[(depth - 1) * 4 + 3] + ">", this, null);
+                    }
                     return type;
 
                 /*
