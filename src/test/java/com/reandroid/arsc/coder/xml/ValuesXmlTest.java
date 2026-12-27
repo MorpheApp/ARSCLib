@@ -8,6 +8,7 @@ import com.reandroid.arsc.coder.EncodeResult;
 import com.reandroid.arsc.coder.ReferenceString;
 import com.reandroid.arsc.coder.ValueCoder;
 import com.reandroid.arsc.model.FrameworkTable;
+import com.reandroid.arsc.item.StringItem;
 import com.reandroid.arsc.value.AttributeDataFormat;
 import com.reandroid.arsc.value.AttributeType;
 import com.reandroid.arsc.value.DataType;
@@ -322,6 +323,17 @@ public class ValuesXmlTest {
             }
             Assert.fail("Mistakes are not ignored: " + xml);
         }
+    }
+
+    @Test
+    public void testStyledStringReplacedByTextWithTags() throws Exception {
+        Assert.assertTrue(encode("string", "<string name=\"a\">A <b>bold</b> word</string>")
+                .getDataAsPoolString().hasStyle());
+
+        StringItem text = encode("string", "<string name=\"a\">A &lt;b>bold&lt;/b> word</string>")
+                .getDataAsPoolString();
+        Assert.assertFalse(text.hasStyle());
+        Assert.assertEquals("A <b>bold</b> word", text.get());
     }
 
     private void assertEmptyBag(String type, String tag, String content) throws IOException, XmlPullParserException {

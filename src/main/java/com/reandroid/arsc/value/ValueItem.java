@@ -307,8 +307,9 @@ public abstract class ValueItem extends BlockItem implements Value,
     }
     @Override
     public void setDataAsString(String str) {
-        if (getDataType() == DataType.STRING
-                && Objects.equals(str, getDataAsString())) {
+        StringItem current = getDataAsPoolString();
+        // The xml of a styled string is not its text
+        if (current != null && !current.hasStyle() && Objects.equals(str, current.get())) {
             return;
         }
         if (str == null) {
