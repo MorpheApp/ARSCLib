@@ -26,6 +26,9 @@ import java.nio.channels.FileChannel;
 class FileOutputSource extends OutputSource {
     private EntryBuffer entryBuffer;
     private boolean writeDirectly;
+    /** Whether the archive holds this entry already, see {@link ApkFileHead}. */
+    private boolean written;
+    private long endOffset;
 
     FileOutputSource(InputSource inputSource){
         super(inputSource);
@@ -47,7 +50,7 @@ class FileOutputSource extends OutputSource {
     }
     void makeBuffer(BufferFileInput input, BufferFileOutput output) throws IOException {
         EntryBuffer entryBuffer = this.entryBuffer;
-        if(entryBuffer != null){
+        if(entryBuffer != null || written){
             return;
         }
         entryBuffer = makeFromEntry();
@@ -66,7 +69,30 @@ class FileOutputSource extends OutputSource {
     EntryBuffer makeFromEntry(){
         return null;
     }
+    /**
+     * Copies this entry into the archive as the archive it is from holds it, ahead of the other entries.
+     *
+     * @return False if it cannot be copied as it is, in which case nothing is written.
+     */
+    boolean copyTo(ZipFileOutput zipFileOutput, ZipAligner zipAligner) throws IOException {
+        entryBuffer = makeFromEntry();
+        if (entryBuffer == null) {
+            return false;
+        }
+        writeApk(zipFileOutput, zipAligner);
+        entryBuffer = null;
+        endOffset = zipFileOutput.position();
+        written = true;
+        return true;
+    }
+    /** Where this entry ends in the archive, once {@link #copyTo} copied it. */
+    long getEndOffset() {
+        return endOffset;
+    }
     void writeApk(ZipFileOutput zipFileOutput, ZipAligner zipAligner) throws IOException{
+        if (written) {
+            return;
+        }
         if (writeDirectly) {
             writeApkDirectly(zipFileOutput, zipAligner);
             return;

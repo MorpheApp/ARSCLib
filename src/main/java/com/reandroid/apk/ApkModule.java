@@ -25,6 +25,7 @@ import com.reandroid.archive.ZipEntryMap;
 import com.reandroid.archive.block.ApkSignatureBlock;
 import com.reandroid.archive.io.ArchiveFileEntrySource;
 import com.reandroid.archive.writer.ApkByteWriter;
+import com.reandroid.archive.writer.ApkFileHead;
 import com.reandroid.archive.writer.ApkFileWriter;
 import com.reandroid.archive.writer.ApkStreamWriter;
 import com.reandroid.archive.writer.ApkWriter;
@@ -533,6 +534,13 @@ public class ApkModule implements ApkFile, Closeable {
     public ApkFileWriter createApkFileWriter(File file) throws IOException {
         updateUncompressedFiles();
         ApkFileWriter writer = new ApkFileWriter(file, getZipEntryMap().toArray(true));
+        applyDefaultApkWriterSetting(writer);
+        return writer;
+    }
+    /** Creates a writer for the file that begins with the entries of the head, see {@link ApkFileHead}. */
+    public ApkFileWriter createApkFileWriter(ApkFileHead head) {
+        updateUncompressedFiles();
+        ApkFileWriter writer = new ApkFileWriter(head, getZipEntryMap().toArray(true));
         applyDefaultApkWriterSetting(writer);
         return writer;
     }

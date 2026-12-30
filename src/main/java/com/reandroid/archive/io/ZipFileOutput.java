@@ -67,6 +67,11 @@ public class ZipFileOutput extends ZipOutput{
         flushOutputStream();
         getFileChannel().position(pos);
     }
+    /** Cuts the file off at a position, where the next bytes are written. */
+    public void truncate(long length) throws IOException {
+        position(length);
+        getFileChannel().truncate(length);
+    }
     @Override
     public void close() throws IOException {
         FileChannel fileChannel = this.fileChannel;

@@ -106,7 +106,7 @@ public abstract class ApkWriter<T extends ZipOutput, OUT extends OutputSource> i
         }
         endRecord.writeBytes(getOutputStream());
     }
-    OUT[] buildOutputEntries(){
+    OUT[] buildOutputEntries() throws IOException {
         InputSource[] sources = this.getInputSources();
         int length = sources.length;
         OUT[] results = createOutArray(length);

@@ -23,11 +23,33 @@ import com.reandroid.arsc.chunk.TableBlock;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.Collections;
+import java.util.Map;
 
 public class ApkFileWriter extends ApkWriter<ZipFileOutput, FileOutputSource> {
     private BufferFileInput buffer;
+    private final ApkFileHead head;
+    /** The entries of the head that are in the archive already, by name. */
+    private Map<String, ArchiveOutputSource> headEntries = Collections.emptyMap();
     public ApkFileWriter(File file, InputSource[] sources) throws IOException {
         super(new ZipFileOutput(file), sources);
+        this.head = null;
+    }
+    /**
+     * Writes the archive that begins with the entries of the head, which no other writer can use after this.
+     *
+     * @param sources All entries of the archive, also the ones the head holds.
+     */
+    public ApkFileWriter(ApkFileHead head, InputSource[] sources) {
+        super(head.getZipOutput(), sources);
+        this.head = head;
+    }
+    @Override
+    FileOutputSource[] buildOutputEntries() throws IOException {
+        if(head != null){
+            headEntries = head.keepEntriesOf(getInputSources());
+        }
+        return super.buildOutputEntries();
     }
     @Override
     void closeBuffer() throws IOException{
@@ -50,6 +72,10 @@ public class ApkFileWriter extends ApkWriter<ZipFileOutput, FileOutputSource> {
     }
     @Override
     FileOutputSource toOutputSource(InputSource inputSource){
+        FileOutputSource headEntry = headEntries.get(inputSource.getAlias());
+        if(headEntry != null){
+            return headEntry;
+        }
         if(inputSource instanceof ArchiveFileEntrySource){
             return new ArchiveOutputSource(inputSource);
         }
