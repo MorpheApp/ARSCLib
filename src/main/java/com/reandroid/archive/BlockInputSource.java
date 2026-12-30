@@ -25,6 +25,7 @@ import java.io.OutputStream;
 public class BlockInputSource<T extends Block> extends ByteInputSource {
 
     private final T mBlock;
+    private boolean autoRefresh = true;
 
     public BlockInputSource(String name, T block) {
         super(new byte[0], name);
@@ -36,9 +37,20 @@ public class BlockInputSource<T extends Block> extends ByteInputSource {
         setSort(inputSource.getSort());
     }
 
+    public boolean isAutoRefresh() {
+        return autoRefresh;
+    }
+    /**
+     * Whether the block is refreshed each time it is read, which is the default. Refreshing a large
+     * resource table takes long, and does nothing if the table was refreshed after its last change.
+     */
+    public void setAutoRefresh(boolean autoRefresh) {
+        this.autoRefresh = autoRefresh;
+    }
+
     public T getBlock() {
         T block = this.mBlock;
-        if(block instanceof BlockRefresh){
+        if(autoRefresh && block instanceof BlockRefresh){
             ((BlockRefresh) block).refresh();
         }
         return block;
