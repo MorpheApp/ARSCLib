@@ -578,7 +578,7 @@ public class ResXmlAttribute extends AttributeValue implements
         if (xmlID == null) {
             return;
         }
-        if (mNameIdReference != null && xmlID.hasReference(this)) {
+        if (xmlID.hasReference(mNameIdReference)) {
             return;
         }
         unLinkNameId(xmlID);

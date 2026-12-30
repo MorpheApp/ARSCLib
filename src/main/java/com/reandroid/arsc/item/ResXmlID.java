@@ -44,6 +44,9 @@ public class ResXmlID extends IntegerItem implements Comparable<ResXmlID> {
     public boolean hasReference() {
         return !HashSetStore.isEmpty(mReferencedList);
     }
+    public boolean hasReference(ReferenceItem reference) {
+        return HashSetStore.contains(mReferencedList, reference);
+    }
     public boolean hasReference(Block block) {
         if (block != null) {
             Iterator<ReferenceItem> iterator = HashSetStore.iterator(mReferencedList);
