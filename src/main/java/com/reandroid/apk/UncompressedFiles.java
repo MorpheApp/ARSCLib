@@ -25,6 +25,7 @@ import com.reandroid.utils.CompareUtil;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -35,6 +36,14 @@ public class UncompressedFiles implements JSONConvert<JSONObject> {
     public UncompressedFiles() {
         this.mPathList = new HashSet<>();
         this.mExtensionList = new HashSet<>();
+    }
+    /** The paths of the uncompressed files, which can only be read. */
+    public Set<String> getPaths() {
+        return Collections.unmodifiableSet(mPathList);
+    }
+    /** The extensions of files that are not compressed, which can only be read. */
+    public Set<String> getExtensions() {
+        return Collections.unmodifiableSet(mExtensionList);
     }
     public void setResRawDir(String resRawDir) {
         this.mResRawDir=resRawDir;
