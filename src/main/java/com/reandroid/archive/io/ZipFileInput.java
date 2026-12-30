@@ -24,8 +24,7 @@ import java.nio.channels.FileChannel;
 
 public class ZipFileInput extends ZipInput {
     private final File file;
-    private FileChannel fileChannel;
-    private InputStream mCurrentInputStream;
+    private volatile FileChannel fileChannel;
     public ZipFileInput(File file){
         this.file = file;
     }
@@ -52,11 +51,7 @@ public class ZipFileInput extends ZipInput {
     }
     @Override
     public InputStream getInputStream(long offset, long length) throws IOException {
-        closeCurrentInputStream();
-        FileChannel fileChannel = getFileChannel();
-        fileChannel.position(offset);
-        mCurrentInputStream = new FileChannelInputStream(fileChannel, length);
-        return mCurrentInputStream;
+        return new FileChannelInputStream(getFileChannel(), offset, length, FileChannelInputStream.DEFAULT_BUFFER_SIZE);
     }
 
     @Override
@@ -78,14 +73,16 @@ public class ZipFileInput extends ZipInput {
             return fileChannel;
         }
         synchronized (this){
-            fileChannel = FileUtil.openReadChannel(file);
-            this.fileChannel = fileChannel;
+            fileChannel = this.fileChannel;
+            if(fileChannel == null){
+                fileChannel = FileUtil.openReadChannel(file);
+                this.fileChannel = fileChannel;
+            }
             return fileChannel;
         }
     }
     @Override
     public void close() throws IOException {
-        closeCurrentInputStream();
         closeChannel();
     }
     @Override
@@ -107,14 +104,6 @@ public class ZipFileInput extends ZipInput {
             fileChannel.close();
             this.fileChannel = null;
         }
-    }
-    private void closeCurrentInputStream() throws IOException {
-        InputStream current = this.mCurrentInputStream;
-        if(current == null){
-            return;
-        }
-        current.close();
-        mCurrentInputStream = null;
     }
     @Override
     public String toString(){

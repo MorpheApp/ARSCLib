@@ -51,7 +51,7 @@ public class LocalFileDirectory {
         // Headers lie apart, so a small buffer reads little of the data between them.
         FileChannelInputStream channelStream = null;
         if (inputStream instanceof FileChannelInputStream) {
-            channelStream = new FileChannelInputStream(((FileChannelInputStream) inputStream).getFileChannel(), length, HEADER_BUFFER_SIZE);
+            channelStream = new FileChannelInputStream(((FileChannelInputStream) inputStream).getFileChannel(), 0, length, HEADER_BUFFER_SIZE);
             inputStream = channelStream;
         }
         for(CentralEntryHeader ceh : centralFileDirectory.getHeaderList()){

@@ -24,11 +24,16 @@ import java.io.OutputStream;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
 
+/**
+ * Reads a part of a file at positions of its own, so the position of the channel neither matters nor changes,
+ * and several streams of one channel can be read at the same time.
+ */
 public class FileChannelInputStream extends InputStream {
     private final FileChannel fileChannel;
     private final long totalLength;
-    private long startOffset;
+    private final long startOffset;
     private long position;
+    private long markedPosition;
     private final byte[] buffer;
     private int bufferPosition;
     private int bufferLength;
@@ -44,7 +49,15 @@ public class FileChannelInputStream extends InputStream {
         this.bufferPosition = bufferSize;
         this.startOffset = fileChannel.position();
     }
+    /** Reads from the position the channel has now. */
     public FileChannelInputStream(FileChannel fileChannel, long length, int bufferSize) throws IOException {
+        this(fileChannel, fileChannel.position(), length, bufferSize);
+    }
+    /**
+     * @param offset Where in the file the stream begins.
+     * @param length How many bytes from there it has.
+     */
+    public FileChannelInputStream(FileChannel fileChannel, long offset, long length, int bufferSize) {
         this.fileChannel = fileChannel;
         this.totalLength = length;
         if(bufferSize <= 0){
@@ -56,7 +69,7 @@ public class FileChannelInputStream extends InputStream {
         this.buffer = new byte[bufferSize];
         this.bufferLength = bufferSize;
         this.bufferPosition = bufferSize;
-        this.startOffset = fileChannel.position();
+        this.startOffset = offset;
     }
     public FileChannelInputStream(FileChannel fileChannel, long length) throws IOException {
         this(fileChannel, length, DEFAULT_BUFFER_SIZE);
@@ -95,6 +108,10 @@ public class FileChannelInputStream extends InputStream {
         while (length>0 && !isFinished()){
             loadBuffer();
             read = readBuffer(bytes, offset, length);
+            if(read == 0){
+                // The file ends before the stream should
+                return result == 0 ? -1 : result;
+            }
             result += read;
             length = length - read;
             offset = offset + read;
@@ -131,7 +148,8 @@ public class FileChannelInputStream extends InputStream {
         FileChannel fileChannel = this.fileChannel;
         int bufferLength = 0;
         int read;
-        while (bufferLength < length && (read = fileChannel.read(byteBuffer)) >= 0) {
+        long offset = startOffset + position;
+        while (bufferLength < length && (read = fileChannel.read(byteBuffer, offset + bufferLength)) >= 0) {
             bufferLength = bufferLength + read;
         }
         this.bufferLength = bufferLength;
@@ -195,7 +213,6 @@ public class FileChannelInputStream extends InputStream {
         position += availableChannel;
         remaining = remaining - availableChannel;
         amount = amount - remaining;
-        fileChannel.position(fileChannel.position() + availableChannel);
         return amount;
     }
     private int skipBuffer(long amount){
@@ -227,9 +244,7 @@ public class FileChannelInputStream extends InputStream {
     }
     @Override
     public void reset() throws IOException {
-        position = 0;
-        bufferPosition = bufferLength;
-        fileChannel.position(startOffset);
+        seek(markedPosition);
     }
     /**
      * Moves to a position from the start of the stream, keeping the buffer if it holds the position.
@@ -241,7 +256,6 @@ public class FileChannelInputStream extends InputStream {
         } else {
             bufferPosition = 0;
             bufferLength = 0;
-            fileChannel.position(startOffset + target);
         }
         position = target;
     }
@@ -255,10 +269,7 @@ public class FileChannelInputStream extends InputStream {
     }
     @Override
     public synchronized void mark(int readLimit){
-        if(readLimit < 0){
-            readLimit = 0;
-        }
-        startOffset = readLimit;
+        markedPosition = position;
     }
     @Override
     public String toString(){
@@ -277,5 +288,5 @@ public class FileChannelInputStream extends InputStream {
         inputStream.closeAuto();
     }
 
-    private static final int DEFAULT_BUFFER_SIZE = 1024 * 100;
+    public static final int DEFAULT_BUFFER_SIZE = 1024 * 100;
 }

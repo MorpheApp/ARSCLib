@@ -18,10 +18,11 @@ package com.reandroid.archive.io;
 import com.reandroid.archive.Archive;
 import com.reandroid.archive.ArchiveEntry;
 import com.reandroid.utils.io.FileUtil;
+import com.reandroid.common.FileChannelInputStream;
 
 import java.io.File;
 import java.io.IOException;
-import java.nio.ByteBuffer;
+import java.io.InputStream;
 import java.nio.channels.FileChannel;
 
 public class ArchiveFileEntrySource extends ArchiveEntrySource<ZipFileInput> {
@@ -31,15 +32,32 @@ public class ArchiveFileEntrySource extends ArchiveEntrySource<ZipFileInput> {
         setSort(archiveEntry.getIndex());
     }
 
+    /**
+     * Reads the first bytes of the entry, and little more of the file than they take. Threads can read entries
+     * of the same archive with it at the same time.
+     */
     @Override
     public byte[] getBytes(int length) throws IOException {
-        FileChannel fileChannel = getFileChannel();
-        if(getMethod() != Archive.STORED || fileChannel == null){
+        ArchiveEntry archiveEntry = getArchiveEntry();
+        int method = archiveEntry.getMethod();
+        if(method != Archive.STORED && method != Archive.DEFLATED){
             return super.getBytes(length);
         }
+        InputStream inputStream = new FileChannelInputStream(getZipSource().getFileChannel(),
+                archiveEntry.getFileOffset(), archiveEntry.getDataSize(), Math.max(length, HEAD_BUFFER_SIZE));
+        if(method == Archive.DEFLATED){
+            inputStream = new InflatingInputStream(inputStream, HEAD_BUFFER_SIZE);
+        }
         byte[] bytes = new byte[length];
-        ByteBuffer byteBuffer = ByteBuffer.wrap(bytes);
-        fileChannel.read(byteBuffer);
+        try{
+            int offset = 0;
+            int read;
+            while(offset < length && (read = inputStream.read(bytes, offset, length - offset)) > 0){
+                offset += read;
+            }
+        }finally{
+            inputStream.close();
+        }
         return bytes;
     }
 
@@ -71,4 +89,6 @@ public class ArchiveFileEntrySource extends ArchiveEntrySource<ZipFileInput> {
         outputChannel.close();
     }
 
+    /** Enough for the tables a deflated entry begins with, so that one read of the file is mostly enough. */
+    private static final int HEAD_BUFFER_SIZE = 512;
 }
