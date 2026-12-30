@@ -23,8 +23,10 @@ import com.reandroid.arsc.coder.CommonType;
 import com.reandroid.arsc.container.BlockList;
 import com.reandroid.arsc.container.PackageBody;
 import com.reandroid.arsc.container.SpecTypePair;
+import com.reandroid.arsc.header.InfoHeader;
 import com.reandroid.arsc.header.PackageHeader;
 import com.reandroid.arsc.io.BlockReader;
+import com.reandroid.arsc.io.ParallelReader;
 import com.reandroid.arsc.item.TypeString;
 import com.reandroid.arsc.list.ExtraChunkList;
 import com.reandroid.arsc.list.LibraryBlockList;
@@ -594,6 +596,20 @@ public class PackageBlock extends Chunk<PackageHeader>
     }
 
     @Override
+    protected void onReadChildes(BlockReader reader) throws IOException {
+        // The types refer to the names by index until they are linked, so both are read at the same time
+        ParallelReader parallelReader = new ParallelReader(MIN_PARALLEL_POOL_SIZE);
+        for (Object child : blocks()) {
+            InfoHeader infoHeader = new InfoHeader();
+            if (child == mSpecStringPool && infoHeader.readInfo(reader)) {
+                parallelReader.read(mSpecStringPool, reader, infoHeader.getChunkSize());
+            } else if (child != null) {
+                ((Block) child).readBytes(reader);
+            }
+        }
+        parallelReader.await();
+    }
+    @Override
     public void onChunkLoaded() {
     }
 
@@ -918,6 +934,8 @@ public class PackageBlock extends Chunk<PackageHeader>
     public static final String NAME_libraries = ObjectsUtil.of("libraries");
     public static final String NAME_staged_aliases = ObjectsUtil.of("staged_aliases");
     public static final String NAME_overlaybles = ObjectsUtil.of("overlaybles");
+
+    private static final int MIN_PARALLEL_POOL_SIZE = 256 * 1024;
 
     public static final String FILE_NAME_JSON = ObjectsUtil.of("package.json");
     public static final String FILE_NAME_PUBLIC_XML = ObjectsUtil.of("public.xml");

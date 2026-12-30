@@ -24,6 +24,7 @@ import com.reandroid.arsc.container.BlockList;
 import com.reandroid.arsc.container.SpecTypePair;
 import com.reandroid.arsc.header.InfoHeader;
 import com.reandroid.arsc.io.BlockReader;
+import com.reandroid.arsc.io.ParallelReader;
 import com.reandroid.arsc.item.TypeString;
 import com.reandroid.arsc.value.Entry;
 import com.reandroid.arsc.value.ResConfig;
@@ -380,14 +381,16 @@ public class TypeBlockArray extends BlockArray<TypeBlock> implements Creator<Typ
     }
     public void readTypes(BlockReader reader) throws IOException {
         InfoHeader header = new InfoHeader();
+        ParallelReader parallelReader = new ParallelReader(MIN_PARALLEL_TYPE_SIZE);
         while (header.readInfo(reader)) {
-            if (!readNextType(header, reader)) {
+            if (!readNextType(header, reader, parallelReader)) {
                 break;
             }
         }
+        parallelReader.await();
         this.mQualifiersMap = null;
     }
-    private boolean readNextType(InfoHeader header, BlockReader reader) throws IOException {
+    private boolean readNextType(InfoHeader header, BlockReader reader, ParallelReader parallelReader) throws IOException {
         if (header.getChunkType() != ChunkType.TYPE) {
             return false;
         }
@@ -396,7 +399,7 @@ public class TypeBlockArray extends BlockArray<TypeBlock> implements Creator<Typ
             return false;
         }
         int position = reader.position();
-        createNext().readBytes(reader);
+        parallelReader.read(createNext(), reader, header.getChunkSize());
         return reader.position() > position;
     }
     public int getHighestEntryId() {
@@ -476,4 +479,6 @@ public class TypeBlockArray extends BlockArray<TypeBlock> implements Creator<Typ
             }
         }
     }
+
+    private static final int MIN_PARALLEL_TYPE_SIZE = 8 * 1024;
 }

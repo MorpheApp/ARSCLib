@@ -23,6 +23,7 @@ import com.reandroid.arsc.header.HeaderBlock;
 import com.reandroid.arsc.header.InfoHeader;
 import com.reandroid.arsc.header.TableHeader;
 import com.reandroid.arsc.io.BlockReader;
+import com.reandroid.arsc.io.ParallelReader;
 import com.reandroid.arsc.io.ReadProgress;
 import com.reandroid.arsc.model.ResourceEntry;
 import com.reandroid.arsc.model.ResourceName;
@@ -43,8 +44,6 @@ import org.xmlpull.v1.XmlPullParserException;
 import java.io.*;
 import java.util.Iterator;
 import java.util.List;
-import java.util.concurrent.ForkJoinPool;
-import java.util.concurrent.ForkJoinTask;
 import java.util.function.Predicate;
 
 public class TableBlock extends Chunk<TableHeader>
@@ -687,7 +686,8 @@ public class TableBlock extends Chunk<TableHeader>
             throw new IOException("Not resource table: " + tableHeader);
         }
         boolean stringPoolLoaded = false;
-        StringPoolReading stringPoolReading = null;
+        // Packages refer to the strings by index until they are linked, so both are read at the same time
+        ParallelReader parallelReader = new ParallelReader(MIN_PARALLEL_POOL_SIZE);
         mPackageArray.clear();
 
         InfoHeader infoHeader = new InfoHeader();
@@ -696,11 +696,7 @@ public class TableBlock extends Chunk<TableHeader>
             ChunkType chunkType = infoHeader.getChunkType();
             if (chunkType == ChunkType.STRING) {
                 if (!stringPoolLoaded) {
-                    if (infoHeader.getChunkSize() >= StringPoolReading.MIN_SIZE) {
-                        stringPoolReading = new StringPoolReading(mTableStringPool, reader, infoHeader.getChunkSize());
-                    } else {
-                        mTableStringPool.readBytes(reader);
-                    }
+                    parallelReader.read(mTableStringPool, reader, infoHeader.getChunkSize());
                     stringPoolLoaded = true;
                 }
             } else if (chunkType == ChunkType.PACKAGE) {
@@ -710,49 +706,8 @@ public class TableBlock extends Chunk<TableHeader>
             }
         }
         reader.close();
-        if (stringPoolReading != null) {
-            stringPoolReading.await();
-        }
+        parallelReader.await();
         linkStringsInternal();
-    }
-
-    /**
-     * Reads the string pool on another thread while the packages are read. They refer to the strings by
-     * index until both are read and linked, and each takes about half the time of reading a large table.
-     */
-    private static class StringPoolReading implements Runnable {
-        /** A smaller pool is read faster than another thread takes it over. */
-        static final int MIN_SIZE = 256 * 1024;
-
-        private final TableStringPool stringPool;
-        private final BlockReader reader;
-        private final ForkJoinTask<?> task;
-        private IOException failure;
-
-        /** Starts to read the pool, and moves the reader to the chunk after it. */
-        StringPoolReading(TableStringPool stringPool, BlockReader reader, int size) {
-            this.stringPool = stringPool;
-            this.reader = reader.create(size);
-            // Only the thread that reads the packages reports its progress
-            this.reader.setReadProgress(null);
-            reader.offset(size);
-            this.task = ForkJoinPool.commonPool().submit(this);
-        }
-        @Override
-        public void run() {
-            try {
-                stringPool.readBytes(reader);
-            } catch (IOException exception) {
-                failure = exception;
-            }
-        }
-        /** Waits until the pool is read, or reads it on this thread if no other thread began to. */
-        void await() throws IOException {
-            task.join();
-            if (failure != null) {
-                throw failure;
-            }
-        }
     }
 
     public void readBytes(File file) throws IOException{
@@ -974,6 +929,8 @@ public class TableBlock extends Chunk<TableHeader>
         ChunkType chunkType=headerBlock.getChunkType();
         return chunkType==ChunkType.TABLE;
     }
+    private static final int MIN_PARALLEL_POOL_SIZE = 256 * 1024;
+
     public static final String FILE_NAME = ObjectsUtil.of("resources.arsc");
     public static final String FILE_NAME_JSON = ObjectsUtil.of("resources.arsc.json");
 
