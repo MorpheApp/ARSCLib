@@ -257,7 +257,7 @@ public class ZipEntryMap implements Comparator<InputSource>, Iterable<InputSourc
             inputSource.setSort(-1);
         }
 
-        ArraySort.sort(sources, InputSource.ALIAS_COMPARATOR);
+        Arrays.parallelSort(sources, InputSource.ALIAS_COMPARATOR);
 
         for(int i = 0; i < length; i++){
             InputSource inputSource = sources[i];
