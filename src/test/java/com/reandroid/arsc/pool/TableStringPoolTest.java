@@ -28,6 +28,35 @@ public class TableStringPoolTest {
     }
 
     @Test
+    public void oneRefreshIsEnough() {
+        TableStringPool stringPool = newStringPool();
+        for (int i = 0; i < 5; i++) {
+            createPlainString(stringPool, i);
+        }
+        TableString styled = createStyledString(stringPool, 6);
+        createStyledString(stringPool, 7);
+        assertRefreshed(stringPool);
+
+        // Styles are added and removed, which moves the strings behind them
+        createStyledString(stringPool, 8);
+        createPlainString(stringPool, 9);
+        assertRefreshed(stringPool);
+        styled.set("no longer styled");
+        assertRefreshed(stringPool);
+        stringPool.setKeepStringOrder(true);
+        createPlainString(stringPool, 10);
+        createStyledString(stringPool, 11);
+        assertRefreshed(stringPool);
+    }
+
+    private static void assertRefreshed(TableStringPool stringPool) {
+        stringPool.refresh();
+        byte[] bytes = stringPool.getBytes();
+        stringPool.refresh();
+        Assert.assertArrayEquals(bytes, stringPool.getBytes());
+    }
+
+    @Test
     public void keepStringOrderAppendsNewStrings() {
         TableStringPool stringPool = newStringPool();
         createStyledString(stringPool, 1);

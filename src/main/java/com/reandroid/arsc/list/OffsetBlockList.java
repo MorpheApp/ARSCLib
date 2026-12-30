@@ -64,7 +64,7 @@ public class OffsetBlockList<T extends Block> extends BlockList<T> {
     private void updateCountReference() {
         getOffsetReferenceList().setSize(size());
     }
-    private void updateStartReference() {
+    public void updateStartReference() {
         updateCountReference();
         Block parent = getParent();
         int start = 0;

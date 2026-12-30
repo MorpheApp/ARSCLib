@@ -353,6 +353,10 @@ public abstract class StringPool<T extends StringItem> extends Chunk<StringPoolH
 
     @Override
     protected void onChunkRefreshed() {
+        // The offsets of the styles are ahead of the strings, and refreshing the styles, which is done
+        // after the strings, can remove some of them.
+        getStringsArray().updateStartReference();
+        getStyleArray().updateStartReference();
     }
     @Override
     public void onChunkLoaded() {
