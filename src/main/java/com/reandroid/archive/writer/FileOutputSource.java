@@ -20,6 +20,7 @@ import com.reandroid.archive.block.LocalFileHeader;
 import com.reandroid.archive.io.ZipFileOutput;
 import com.reandroid.archive.io.ZipOutput;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.channels.FileChannel;
 
@@ -29,6 +30,7 @@ class FileOutputSource extends OutputSource {
     /** Whether the archive holds this entry already, see {@link ApkFileHead}. */
     private boolean written;
     private long endOffset;
+    private byte[] compressed;
 
     FileOutputSource(InputSource inputSource){
         super(inputSource);
@@ -60,9 +62,24 @@ class FileOutputSource extends OutputSource {
         }
         this.entryBuffer = writeBuffer(input, output);
     }
+    /**
+     * Compresses this entry in memory ahead of being written to the buffer, which several entries can do
+     * at the same time.
+     */
+    void compressAhead() throws IOException {
+        ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
+        writeBuffer(outputStream);
+        compressed = outputStream.toByteArray();
+    }
     private EntryBuffer writeBuffer(BufferFileInput input, ZipOutput output) throws IOException {
         long offset = output.position();
-        writeBuffer(output);
+        byte[] compressed = this.compressed;
+        if (compressed != null) {
+            output.getOutputStream().write(compressed, 0, compressed.length);
+            this.compressed = null;
+        } else {
+            writeBuffer(output);
+        }
         long length = output.position() - offset;
         return new EntryBuffer(input, offset, length);
     }

@@ -19,6 +19,7 @@ import com.reandroid.arsc.base.Block;
 import com.reandroid.arsc.base.BlockRefresh;
 import com.reandroid.utils.Crc32OutputStream;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 
@@ -26,6 +27,7 @@ public class BlockInputSource<T extends Block> extends ByteInputSource {
 
     private final T mBlock;
     private boolean autoRefresh = true;
+    private byte[] encoded;
 
     public BlockInputSource(String name, T block) {
         super(new byte[0], name);
@@ -48,6 +50,18 @@ public class BlockInputSource<T extends Block> extends ByteInputSource {
         this.autoRefresh = autoRefresh;
     }
 
+    /**
+     * Encodes the block ahead of being written, so that this can be done on another thread while the
+     * archive is prepared. The block must not change from here on. The bytes are held until this source
+     * is disposed.
+     */
+    public void encodeAhead() throws IOException {
+        T block = getBlock();
+        ByteArrayOutputStream outputStream = new ByteArrayOutputStream(block.countBytes());
+        block.writeBytes(outputStream);
+        this.encoded = outputStream.toByteArray();
+    }
+
     public T getBlock() {
         T block = this.mBlock;
         if(autoRefresh && block instanceof BlockRefresh){
@@ -57,6 +71,10 @@ public class BlockInputSource<T extends Block> extends ByteInputSource {
     }
     @Override
     public long getLength() throws IOException{
+        byte[] encoded = this.encoded;
+        if (encoded != null) {
+            return encoded.length;
+        }
         Block block = getBlock();
         return block.countBytes();
     }
@@ -69,10 +87,24 @@ public class BlockInputSource<T extends Block> extends ByteInputSource {
     }
     @Override
     public long write(OutputStream outputStream) throws IOException {
+        byte[] encoded = this.encoded;
+        if (encoded != null) {
+            outputStream.write(encoded, 0, encoded.length);
+            return encoded.length;
+        }
         return getBlock().writeBytes(outputStream);
     }
     @Override
     public byte[] getBytes() {
+        byte[] encoded = this.encoded;
+        if (encoded != null) {
+            return encoded;
+        }
         return getBlock().getBytes();
+    }
+    @Override
+    public void disposeInputSource() {
+        super.disposeInputSource();
+        encoded = null;
     }
 }

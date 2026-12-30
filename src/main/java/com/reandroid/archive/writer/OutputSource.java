@@ -42,9 +42,11 @@ class OutputSource {
     }
 
     void writeBuffer(ZipOutput zipOutput) throws IOException {
+        writeBuffer(zipOutput.getOutputStream());
+    }
+    void writeBuffer(OutputStream rawStream) throws IOException {
         LocalFileHeader lfh = getLocalFileHeader();
         InputSource inputSource = getInputSource();
-        OutputStream rawStream = zipOutput.getOutputStream();
         CountingOutputStream<OutputStream> rawCounter = new CountingOutputStream<>(rawStream);
         CountingOutputStream<DeflaterOutputStream> deflateCounter = null;
 

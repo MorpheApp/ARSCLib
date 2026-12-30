@@ -60,6 +60,11 @@ public class XMLEncodeSource extends ByteInputSource {
     public void disposeInputSource() {
         array = DISPOSED;
     }
+    /** Whether the file is encoded already, which it otherwise is once its contents are needed. */
+    public boolean isEncoded() {
+        byte[] array = this.array;
+        return array != null && array != DISPOSED;
+    }
     private byte[] getArray() throws IOException{
         if (array != null) {
             return array;

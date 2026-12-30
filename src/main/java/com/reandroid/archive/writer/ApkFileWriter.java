@@ -19,11 +19,15 @@ import com.reandroid.archive.InputSource;
 import com.reandroid.archive.RenamedInputSource;
 import com.reandroid.archive.io.ArchiveFileEntrySource;
 import com.reandroid.archive.io.ZipFileOutput;
+import com.reandroid.apk.xmlencoder.XMLEncodeSource;
 import com.reandroid.arsc.chunk.TableBlock;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 
 public class ApkFileWriter extends ApkWriter<ZipFileOutput, FileOutputSource> {
@@ -92,6 +96,7 @@ public class ApkFileWriter extends ApkWriter<ZipFileOutput, FileOutputSource> {
         File bufferFile = getBufferFile();
         BufferFileOutput output = new BufferFileOutput(bufferFile);
         BufferFileInput input = new BufferFileInput(bufferFile);
+        compressEncodedFiles(outputList);
         FileOutputSource tableSource = null;
         int length = outputList.length;
         for(int i = 0; i < length; i++){
@@ -114,6 +119,30 @@ public class ApkFileWriter extends ApkWriter<ZipFileOutput, FileOutputSource> {
         }
         output.close();
         return input;
+    }
+    /**
+     * Compresses the XML files that are encoded already on all cores. Other sources are left to be read one
+     * after another, as reading them can change what they share, such as the table XML files are encoded with.
+     */
+    private static void compressEncodedFiles(FileOutputSource[] outputList) throws IOException {
+        List<FileOutputSource> encodedFiles = new ArrayList<>();
+        for (FileOutputSource outputSource : outputList) {
+            InputSource inputSource = outputSource.getInputSource();
+            if (inputSource instanceof XMLEncodeSource && ((XMLEncodeSource) inputSource).isEncoded()) {
+                encodedFiles.add(outputSource);
+            }
+        }
+        try {
+            encodedFiles.parallelStream().forEach(outputSource -> {
+                try {
+                    outputSource.compressAhead();
+                } catch (IOException exception) {
+                    throw new UncheckedIOException(exception);
+                }
+            });
+        } catch (UncheckedIOException exception) {
+            throw exception.getCause();
+        }
     }
     private File getBufferFile(){
         File file = getZipOutput().getFile();
