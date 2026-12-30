@@ -187,10 +187,12 @@ public class TypeBlockArray extends BlockArray<TypeBlock> implements Creator<Typ
         if (typeBlock != null) {
             return typeBlock;
         }
+        Map<String, TypeBlock> map = this.mQualifiersMap;
         typeBlock = createNext();
         typeBlock.setId(getId());
         ResConfig config = typeBlock.getResConfig();
         config.copyFrom(resConfig);
+        keepQualifiersMap(map, typeBlock);
         return typeBlock;
     }
     public TypeBlock getOrCreate(String qualifiers) {
@@ -199,11 +201,23 @@ public class TypeBlockArray extends BlockArray<TypeBlock> implements Creator<Typ
             return typeBlock;
         }
         int count = getHighestEntryCount();
+        Map<String, TypeBlock> map = this.mQualifiersMap;
         typeBlock = createNext();
         typeBlock.ensureEntriesCount(count);
         ResConfig config = typeBlock.getResConfig();
         config.parseQualifiers(qualifiers);
+        keepQualifiersMap(map, typeBlock);
         return typeBlock;
+    }
+    /**
+     * Keeps the map after a block was added at the end, which dropped it as any change of this array does.
+     * Making the map again for each block takes far too long when a thousand of them are added.
+     */
+    private void keepQualifiersMap(Map<String, TypeBlock> map, TypeBlock added) {
+        if (map != null) {
+            map.putIfAbsent(added.getQualifiers(), added);
+            this.mQualifiersMap = map;
+        }
     }
     public TypeBlock getTypeBlock(String qualifiers) {
         if (qualifiers == null || size() == 0) {
